@@ -53,6 +53,7 @@ export default {
   'done.title': 'Geschafft!',
   'done.text': '{n} Teile in {time}',
   'done.again': 'Nochmal mit anderen Schnitten',
+  'done.achievement': 'Neuer Erfolg',
   'done.new': 'Neues Puzzle',
   'mine.title': 'Meine Puzzle',
   'mine.empty': 'Noch kein Puzzle.',

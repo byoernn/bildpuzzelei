@@ -507,7 +507,16 @@ Bei 1000 Teilen sind das unter 20 KB. Das Spiel speichert 500 ms nach jedem Able
 
 ### 7.5 Fortschritt für die TrueGames-App (`truegames.progress` v1)
 
-Das Spiel schreibt `localStorage['truegames.progress']` im Format v1, wie Käsekästchen (`kaesekaestchen/docs/spiel.md`, Kapitel 6). Es nutzt kein `xp` und kein `level`. Das Format beschreibt `truegames-catalog/docs/progress.md`, Stand 22.12.2026 auf dem Branch `claude/progress-format` (noch nicht in `main`). Prüfen mit `npm run check-progress -- <datei>`. Das Format entspricht `ProgressFile.parse` in `truegames-android`. Umsetzung in M6.
+Das Spiel schreibt `localStorage['truegames.progress']` im Format v1, wie Käsekästchen (`kaesekaestchen/docs/spiel.md`, Kapitel 6). Es nutzt kein `xp` und kein `level`. Das Format beschreibt `truegames-catalog/docs/progress.md`, Stand 22.12.2026 im Pull Request 2 (noch nicht in `main`). Prüfen mit `npm run check-progress -- <datei>`. Das Format entspricht `ProgressFile.parse` in `truegames-android`.
+
+Umsetzung in `src/store/progress.js`:
+
+- Der eigene Speicher ist `localStorage['bp.v1.erfolge']`. `truegames.progress` ist nur eine Kopie für die App.
+- Beim Start schreibt das Spiel die Datei, wenn sie fehlt. So zeigt die App alle Erfolge, gesperrte mit `unlockedAt: null`.
+- Nur das erste Lösen eines Puzzles zählt. Das Puzzle bekommt dafür das Feld `gezaehlt`.
+- Der Ergebnis-Dialog nennt neue Erfolge.
+- „Daten löschen“ unter Info löscht auch beide Einträge.
+- Am 22.12.2026 bestand eine erzeugte Datei die Prüfung mit `tools/check-progress.mjs` aus dem Katalog.
 
 | Erfolg (`id`) | Deutsch | Englisch |
 | --- | --- | --- |
@@ -619,9 +628,9 @@ docs/         spiel.md (diese Datei), architektur.md
 | E2E | Startmotiv puzzeln (Testhilfe löst bis auf 1 Teil), Bild über `setInputFiles`, Touch-Emulation, Fortsetzen nach Neuladen | Playwright |
 | Sprachen | gleiche Schlüssel und Platzhalter in `de.js` und `en.js`; jeder im Code genutzte Schlüssel existiert | `node --test` |
 | Motive | Quellenliste vollständig, nur erlaubte Lizenzen, Größe je Motiv ≤ 400 KB | `node --test` |
-| Fortschritt | `truegames.progress` ist gültig nach Format v1 | Node |
+| Fortschritt | Schwellen der Erfolge; `truegames.progress` ist gültig nach Format v1; Erfolg nach dem Lösen | `node --test`, `test/e2e/play.mjs` |
 | Datenschutz | Keine Anfrage an fremde Hosts, keine Anfrage mit Bilddaten, keine Cookies | Playwright-Netzwerkprüfung |
-| Offline | Start und neues Puzzle mit Startmotiv ohne Netz nach erstem Besuch | Playwright, Service Worker |
+| Offline | Start und neues Puzzle mit Startmotiv ohne Netz nach erstem Besuch, Neuladen ohne Netz | `test/e2e/offline.mjs` |
 | App | Bildauswahl in der TrueGames-App, sobald die App sie kann (2.4) | Testgerät, manuell |
 
 ## 11. Meilensteine
@@ -632,6 +641,6 @@ docs/         spiel.md (diese Datei), architektur.md
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
 6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig.
-7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag.
+7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Offen: Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag (braucht eine Freigabe für `truegames-catalog`).
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

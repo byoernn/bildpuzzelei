@@ -10,6 +10,7 @@ import { settings } from '../store/settings.js';
 import { motive, motivBlob, thumbUrl } from '../image/motive.js';
 import { importImage, ownImages, blobFor, thumbFor, deleteImage, ImageError } from '../image/bilder.js';
 import { CropView, ASPECTS } from './crop.js';
+import { ensureProgress, solved, clearProgress } from '../store/progress.js';
 import { t, initLang, setLang, lang } from '../i18n/i18n.js';
 import { drawHero, dayNumber } from './hero.js';
 
@@ -335,7 +336,16 @@ async function screenPuzzle(id) {
     table, net, pieces, image, ms: rec.ms, view: rec.view,
     onSave: saveSoon,
     onMenu: () => openMenu(view, save),
-    onDone: () => showDone(rec, view),
+    onDone: () => {
+      // Nur das erste Lösen zählt. Beim Neuladen eines fertigen Puzzles zählt nichts.
+      let neu = [];
+      if (!rec.gezaehlt) {
+        rec.gezaehlt = true;
+        neu = solved({ n: table.n, eigen: !!rec.bild.eigen, extras: rec.extras });
+        save();
+      }
+      showDone(rec, view, neu);
+    },
   });
   if (!persistent) toast(t('error.storage'));
   if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save };
@@ -378,12 +388,13 @@ function openMenu(view, save) {
   d.querySelector('button').focus();
 }
 
-function showDone(rec, view) {
+function showDone(rec, view, neu = []) {
   const d = document.createElement('div');
   d.className = 'ueberlage ergebnis';
   d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="done-t">
       <h2 id="done-t">${t('done.title')}</h2>
       <p>${t('done.text', { n: view.table.n, time: formatTime(view.ms) })}</p>
+      ${neu.map((a) => `<p class="erfolg">🏆 ${t('done.achievement')}: <b>${esc(lang === 'en' ? a.en : a.de)}</b></p>`).join('')}
       <button type="button" class="knopf haupt" data-act="again">${t('done.again')}</button>
       <a class="knopf" href="#/bild">${t('done.new')}</a>
       <button type="button" class="knopf leise" data-act="close">✕</button>
@@ -437,6 +448,7 @@ async function screenInfo() {
     if (!confirm(t('info.reset.confirm'))) return;
     await db.clear();
     settings.clear();
+    clearProgress();
     location.hash = '#/';
   });
 }
@@ -491,5 +503,12 @@ document.addEventListener('drop', (e) => {
 });
 
 initLang();
+ensureProgress();
+// Service Worker für den Start ohne Netz (architektur.md, 8.4)
+// Auf localhost nur mit ?sw, sonst sieht man beim Entwickeln alte Dateien aus dem Cache.
+const devHost = ['localhost', '127.0.0.1'].includes(location.hostname);
+if ('serviceWorker' in navigator && (!devHost || new URLSearchParams(location.search).has('sw'))) {
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service Worker nicht registriert', e));
+}
 addEventListener('hashchange', route);
 route();

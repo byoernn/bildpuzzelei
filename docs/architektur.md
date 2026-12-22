@@ -114,7 +114,7 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 - Der Workflow `.github/workflows/pages.yml` testet, baut `_site` und veröffentlicht bei jedem Push auf `main`.
 - GitHub Pages erlaubt keine eigenen HTTP-Header. CSP und `Referrer-Policy: no-referrer` stehen darum als Meta-Tags in `index.html`. `Permissions-Policy` fehlt. Das Spiel fragt Kamera, Ort und Mikrofon nie an: Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
 - Voraussetzung: Das Repo ist öffentlich, und unter Settings → Pages ist „GitHub Actions“ als Quelle gewählt.
-- Der Service Worker cacht alle Assets und Startmotive beim ersten Start. Neue Versionen lädt er im Hintergrund und aktiviert sie beim nächsten Start.
+- Der Service Worker cacht alle Assets und Startmotive beim ersten Start. Neue Versionen lädt er im Hintergrund und aktiviert sie beim nächsten Start. Details in 8.4.
 
 ## 8. Querschnittliche Konzepte
 
@@ -138,6 +138,15 @@ Alle Texte stehen in `de.js` und `en.js`. Das sind JavaScript-Module, weil JSON-
 ### 8.4 Offline
 
 Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotive, eigene Bilder, Speichern.
+
+- `sw.js` liegt neben `index.html`. Sein Geltungsbereich ist also das ganze Spiel, auch unter dem Unterpfad von GitHub Pages.
+- `tools/sw-build.mjs` schreibt beim Build die Vorab-Liste in `sw.js`: `index.html`, `manifest.webmanifest`, alles unter `src/` und `public/`. Das Labor gehört nicht dazu.
+- Die Cache-Version ist eine Prüfsumme über alle Dateien der Vorab-Liste. Jede Änderung einer Datei ändert also `sw.js`. Der Browser installiert dann die neue Version.
+- Beim Installieren lädt der Service Worker alle Dateien mit `cache: 'reload'`. So mischt er keine alten Dateien aus dem HTTP-Cache mit neuen.
+- Die neue Version wartet, bis kein Fenster des Spiels mehr offen ist (kein `skipWaiting`). So laufen nie alte und neue Module gemischt. Danach löscht sie die alten Caches.
+- Anfragen beantwortet er zuerst aus dem Cache, sonst aus dem Netz. Jeder Seitenaufruf bekommt `index.html`, auch mit `?test`.
+- Auf `localhost` registriert das Spiel den Service Worker nur mit `?sw`. Sonst zeigt der Cache beim Entwickeln alte Dateien.
+- `manifest.webmanifest` mit Icons in `public/icons/` macht das Spiel installierbar (`display: standalone`, `orientation: any`).
 
 ### 8.5 Fehler
 
@@ -236,3 +245,5 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Randteil | Teil mit mindestens einer Kante am Rand |
 | Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
+| Erfolg | Ziel wie „Löse ein Puzzle mit 100 Teilen“; die TrueGames-App zeigt es über `truegames.progress` an |
+| Vorab-Liste | Dateien, die der Service Worker beim ersten Start in den Cache legt |

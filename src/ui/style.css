@@ -168,3 +168,5 @@ legend { font-weight: 700; padding: 0 4px; }
 .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 14px; border-radius: 10px; z-index: 9; max-width: 90vw; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.erfolg { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--bg2); }

@@ -96,6 +96,10 @@ async function run(name, ctxOpts) {
   await page.waitForSelector('.ergebnis', { timeout: 3000 });
   const text = await page.textContent('.ergebnis');
   assert.match(text, /Geschafft/);
+  assert.match(text, /Neuer Erfolg: Löse dein erstes Puzzle/);
+  const prog = await page.evaluate(() => JSON.parse(localStorage.getItem('truegames.progress')));
+  assert.ok(prog.achievements.find((a) => a.id === 'erstes').unlockedAt);
+  assert.equal(prog.stats.geloest.value, 1);
   await page.screenshot({ path: `test/e2e/out-${name}.png` }).catch(() => {});
   assert.deepEqual(errors, []);
   await browser.close();
