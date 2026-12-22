@@ -3,6 +3,7 @@ import { Drawer } from '../render/draw.js';
 import { t } from '../i18n/i18n.js';
 import { settings } from '../store/settings.js';
 import { hint, placeOf } from '../table/hint.js';
+import { unlock, play } from './sound.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -182,6 +183,7 @@ export class TableView {
   }
 
   down(e) {
+    unlock(); // Ton erst nach einer Geste erlaubt
     this.anim = null; // Finger auf dem Tisch beendet ein Schwenken des Tipps
     this.canvas.setPointerCapture?.(e.pointerId);
     const [x, y] = this.pos(e);
@@ -290,6 +292,8 @@ export class TableView {
       const g = this.hitG;
       const [tx, ty] = this.dr.toTable(P.x, P.y);
       if (this.table.drehen && this.table.rotate(g, tx, ty)) {
+        if (!reduceMotion()) this.dr.spin.set(g, { px: tx, py: ty, t0: performance.now() });
+        play('turn');
         this.table.toTop(g);
         this.afterDrop(g);
       } else this.table.toTop(g);
@@ -298,6 +302,8 @@ export class TableView {
       // Tippen auf ein Teil in der Ablage dreht es
       const p = this.trayPiece;
       this.table.rot[p] = (this.table.rot[p] + 1) % this.table.steps;
+      if (!reduceMotion()) this.dr.spin.set(this.table.group[p], { px: 0, py: 0, t0: performance.now() });
+      play('turn');
       this.dirty = true;
       this.o.onSave();
     }
@@ -324,6 +330,7 @@ export class TableView {
 
   startDrag(g, x, y) {
     this.mode = 'drag';
+    play('lift');
     this.dr.hint = null; // Beim Ziehen stört das Leuchten; die Ebene würde es sonst festhalten
     this.dragG = g;
     this.table.toTop(g);
@@ -360,6 +367,8 @@ export class TableView {
     const r = this.table.drop(g, this.dr.view.zoom);
     if (r.snapped || r.framed) {
       this.dr.flash.set(r.group, performance.now() + 200);
+      // Tiefer Ton, wenn das Teil danach fest im Rahmen liegt (auch über einen Nachbarn)
+      if (!r.done) play(r.framed || this.table.locked[r.group] ? 'frame' : 'snap');
       if (settings.get().vibrate !== false) navigator.vibrate?.(10);
       this.live.textContent = t('tisch.live.snap', { k: this.table.placed(), n: this.table.n });
       setTimeout(() => { this.dirty = true; }, 210);
@@ -391,6 +400,7 @@ export class TableView {
         this.dirty = true;
         this.updateHud();
         this.o.onSave();
+        play('done');
         this.o.onDone();
       }
     };
@@ -482,6 +492,7 @@ export class TableView {
       if (k >= 1) this.anim = null;
       this.dirty = true;
     }
+    if (this.dr.spin.size) this.dirty = true;
     if (this.dr.hint) {
       if (now > this.dr.hint.until) { this.dr.hint = null; this.dirty = true; }
       else if (!this.dr.hint.still) this.dirty = true;

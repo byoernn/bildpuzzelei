@@ -364,7 +364,7 @@ Ablauf beim Loslassen:
 2. Es prüft die Bedingungen und nimmt die Gruppe mit der kleinsten Abweichung.
 3. Die kleinere Gruppe übernimmt die Transformation der größeren. Die Teile wechseln in die größere Gruppe (Union-Find).
 4. Das Spiel prüft noch einmal alle Nachbarn der neuen Gruppe, damit Ketten in einem Zug einrasten.
-5. Rückmeldung: Die Fuge blitzt 200 ms hell auf, 10 ms Vibration, leises Klicken (Ton abschaltbar).
+5. Rückmeldung: Die Fuge blitzt 200 ms hell auf, 10 ms Vibration, leises Klicken (6.7, Ton abschaltbar).
 
 ### 5.3 Rahmen
 
@@ -376,7 +376,7 @@ Ablauf beim Loslassen:
 ### 5.4 Drehen
 
 - Nur mit dem Zusatz Drehen. Startdrehung je Teil aus dem Strom `drehung`.
-- Tippen auf ein Teil dreht seine Gruppe um +90° um den Tipp-Punkt. Animation 120 ms. Das ist die einzige Art zu drehen (Entscheidung vom 22.12.2026).
+- Tippen auf ein Teil dreht seine Gruppe um +90° um den Tipp-Punkt. Animation 120 ms mit Abbremsen am Ende. Die neue Lage gilt sofort, die Animation ist nur Darstellung (`Drawer.spin`). Mit `prefers-reduced-motion` springt das Teil ohne Animation. Das ist die einzige Art zu drehen (Entscheidung vom 22.12.2026).
 - Tippen auf ein Teil in der Ablage dreht es dort.
 - Als Tippen gilt: höchstens 250 ms Berührung und höchstens 8 CSS-px Bewegung.
 - Gruppen im Rahmen drehen sich nicht.
@@ -510,6 +510,24 @@ Am oberen Rand des Tisches steht eine kleine, halb durchsichtige Zeile, zum Beis
 - Kleine Schrift (13 px), 60 % Deckkraft, keine Animation, kein Blinken. Die Zeile verdeckt nie Teile: Sie liegt über einem leeren Streifen des Tisches.
 - Ein Tipp auf die Zeile blendet sie aus und wieder ein. Die Einstellung gilt pro Gerät.
 
+### 6.7 Töne
+
+Alle Töne entstehen im Browser mit Web Audio (`src/ui/sound.js`). Es gibt keine Audiodateien und keine Anfrage an einen Host.
+
+| Ton | Wann | Klang |
+| --- | --- | --- |
+| `lift` | Ein Teil wird angehoben | sehr leises Rascheln, 35 ms |
+| `turn` | Tippen dreht ein Teil | helles Ticken, 30 ms |
+| `snap` | Teile rasten aneinander ein | Klick wie Karton auf Karton, 70 ms |
+| `frame` | Teile liegen danach fest im Rahmen | tieferer, vollerer Klick, 100 ms |
+| `done` | Puzzle fertig | kleiner Dur-Dreiklang C-E-G-C, 0,8 s |
+
+- Der Ton ist an. „Ton“ unter Info und im Menü des Tisches schaltet ihn aus (`bp.v1.settings`, Feld `ton`).
+- Browser erlauben Ton erst nach einer Geste. Das Spiel startet Web Audio darum beim ersten Berühren des Tisches.
+- Im Hintergrund spielt das Spiel keinen Ton.
+- Spitzenpegel zwischen 0,1 und 0,3 von 1. Der Test `test/e2e/ton.mjs` prüft, dass jeder Ton zwischen 0,05 und 0,5 liegt.
+- Vibration (10 ms beim Einrasten) ist getrennt abschaltbar unter Info. Der Schalter erscheint nur, wenn das Gerät vibrieren kann.
+
 ## 7. Speichern
 
 ### 7.1 IndexedDB `bildpuzzelei`
@@ -542,7 +560,7 @@ Bei 1000 Teilen sind das unter 20 KB. Das Spiel speichert 500 ms nach jedem Able
 
 | Schlüssel | Inhalt |
 | --- | --- |
-| `bp.v1.settings` | Sprache, Ton, Vibration, letzte Teilezahl, letztes Muster, letzte Zusätze |
+| `bp.v1.settings` | Sprache, Ton (`ton`), Vibration (`vibrate`), letzte Teilezahl, letztes Muster, letzte Zusätze |
 | `bp.v1.stats` | Zahlen und Zeitpunkte der Erfolge |
 | `truegames.progress` | Fortschritt für die TrueGames-App (7.5) |
 
@@ -689,7 +707,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp erledigt am 22.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne und Schalter für Vibration erledigt am 22.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

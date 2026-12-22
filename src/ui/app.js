@@ -11,6 +11,7 @@ import { motive, motivBlob, thumbUrl } from '../image/motive.js';
 import { importImage, ownImages, blobFor, thumbFor, deleteImage, ImageError } from '../image/bilder.js';
 import { CropView, ASPECTS } from './crop.js';
 import { ensureProgress, solved, clearProgress } from '../store/progress.js';
+import { soundOn, setSound, stats as soundStats } from './sound.js';
 import { t, initLang, setLang, lang } from '../i18n/i18n.js';
 import { drawHero, dayNumber } from './hero.js';
 
@@ -365,7 +366,7 @@ async function screenPuzzle(id) {
     },
   });
   if (!persistent) toast(t('error.storage'));
-  if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save };
+  if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save, sound: soundStats };
   if (table.isDone()) { view.finished = true; view.dr.whole = true; view.dirty = true; showDone(rec, view); }
   current = {
     leave() {
@@ -383,7 +384,8 @@ function openMenu(view, save) {
   const d = document.createElement('div');
   d.className = 'ueberlage';
   d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-label="${t('tisch.menu')}">
-      <label class="schalter"><input type="checkbox" ${view.dr.ghost ? 'checked' : ''}> <span><b>${t('tisch.ghost')}</b></span></label>
+      <label class="schalter"><input type="checkbox" data-set="ghost" ${view.dr.ghost ? 'checked' : ''}> <span><b>${t('tisch.ghost')}</b></span></label>
+      <label class="schalter"><input type="checkbox" data-set="ton" ${soundOn() ? 'checked' : ''}> <span><b>${t('info.sound')}</b></span></label>
       <fieldset class="farben"><legend>${t('tisch.bg')}</legend>${['filz', 'holz', 'hell'].map((k) => `
         <button type="button" class="farbe farbe-${k}" data-bg="${k}" aria-pressed="${view.dr.bg === k}">${t(`bg.${k}`)}</button>`).join('')}</fieldset>
       <a class="knopf" href="#/bild">${t('start.new')}</a>
@@ -392,7 +394,8 @@ function openMenu(view, save) {
       <button type="button" class="knopf haupt">${t('start.continue')}</button>
     </div>`;
   const close = () => { d.remove(); view.paused = false; view.lastTick = performance.now(); };
-  d.querySelector('input').addEventListener('change', (e) => { view.dr.ghost = e.target.checked; settings.set({ ghost: view.dr.ghost }); view.dirty = true; });
+  d.querySelector('[data-set=ghost]').addEventListener('change', (e) => { view.dr.ghost = e.target.checked; settings.set({ ghost: view.dr.ghost }); view.dirty = true; });
+  d.querySelector('[data-set=ton]').addEventListener('change', (e) => setSound(e.target.checked));
   d.addEventListener('click', (e) => {
     const bg = e.target.closest('[data-bg]')?.dataset.bg;
     if (bg) {
@@ -456,6 +459,8 @@ async function screenInfo() {
   if (!live()) return;
   h(`${header(t('info.title'))}<main class="info">
     <label>${t('info.lang')} <select><option value="de">Deutsch</option><option value="en">English</option></select></label>
+    <label class="schalter"><input type="checkbox" data-set="ton" ${soundOn() ? 'checked' : ''}> <span><b>${t('info.sound')}</b><small>${t('info.sound.hint')}</small></span></label>
+    ${'vibrate' in navigator ? `<label class="schalter"><input type="checkbox" data-set="vibrate" ${settings.get().vibrate !== false ? 'checked' : ''}> <span><b>${t('info.vibrate')}</b><small>${t('info.vibrate.hint')}</small></span></label>` : ''}
     <h2>${t('info.privacy')}</h2><p>${t('info.privacy.text')}</p><p>${t('info.age')}</p>
     <h2>${t('info.sources')}</h2>
     <ul class="quellen">${list.map((m) => `<li><b>${esc(m.titel[lang] || m.titel.de)}</b> – ${esc(m.urheber)}.
@@ -465,6 +470,11 @@ async function screenInfo() {
   const sel = app.querySelector('select');
   sel.value = lang;
   sel.addEventListener('change', () => { setLang(sel.value); screenInfo(); });
+  app.querySelector('[data-set=ton]').addEventListener('change', (e) => setSound(e.target.checked));
+  app.querySelector('[data-set=vibrate]')?.addEventListener('change', (e) => {
+    settings.set({ vibrate: e.target.checked });
+    if (e.target.checked) navigator.vibrate?.(10);
+  });
   app.querySelector('[data-act=reset]').addEventListener('click', async () => {
     if (!confirm(t('info.reset.confirm'))) return;
     await db.clear();

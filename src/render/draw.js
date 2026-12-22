@@ -3,7 +3,8 @@ import { MASK_DIV } from './cutter.js';
 import { piecePath } from '../cut/index.js';
 
 export const TRAY = 92;      // Breite der Ablage in CSS-px
-export const CELL = 84;             // Platz je Teil in der Ablage
+export const CELL = 84;
+const SPIN_MS = 120;          // Dauer der Drehanimation             // Platz je Teil in der Ablage
 // Tischhintergründe, wählbar im Menü
 export const BACKGROUNDS = {
   filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)' },
@@ -22,6 +23,7 @@ export class Drawer {
     this.trayFilter = 'alle';
     this.ghost = false;       // Bild im Rahmen
     this.flash = new Map();   // Gruppe → Ende des Aufleuchtens
+    this.spin = new Map();    // Gruppe → { px, py, t0 }: Drehanimation 120 ms (spiel.md, 6.3)
     this.lift = null;         // { g, cx, cy } angehobene Gruppe
   }
 
@@ -264,8 +266,24 @@ export class Drawer {
       // Größe 105 % um den Griffpunkt (spiel.md, 6.3)
       ctx.translate(lifted.cx, lifted.cy); ctx.scale(1.05, 1.05); ctx.translate(-lifted.cx, -lifted.cy);
     }
+    const off = this.spinOffset(g);
+    if (off) {
+      // Neue Lage ist schon gesetzt; bis zum Ende der Animation um den Tipp-Punkt zurückdrehen
+      const s = this.spin.get(g);
+      ctx.translate(s.px, s.py); ctx.rotate((off * Math.PI) / 180); ctx.translate(-s.px, -s.py);
+    }
     ctx.translate(T.gx[g], T.gy[g]);
     if (T.rot[g]) ctx.rotate((T.angle(g) * Math.PI) / 180);
+  }
+
+  /** Restwinkel der Drehanimation in Grad (negativ), 0 wenn keine läuft. */
+  spinOffset(g) {
+    const s = this.spin.get(g);
+    if (!s) return 0;
+    const k = (performance.now() - s.t0) / SPIN_MS;
+    if (k >= 1) { this.spin.delete(g); return 0; }
+    const e = 1 - (1 - k) ** 3;
+    return -(1 - e) * this.table.rotStep;
   }
 
   drawGroup(ctx, g, lifted = null) {
@@ -325,7 +343,8 @@ export class Drawer {
       const s = (CELL * 0.9) / Math.max(P.bw, P.bh);
       ctx.setTransform(dpr * s, 0, 0, dpr * s, cx * dpr, cy * dpr);
       const g = T.group[p];
-      if (T.rot[g]) ctx.rotate((T.angle(g) * Math.PI) / 180);
+      const a = T.angle(g) + this.spinOffset(g);
+      if (a) ctx.rotate((a * Math.PI) / 180);
       ctx.drawImage(P.bmp, -P.bw / 2, -P.bh / 2, P.bw, P.bh);
     }
   }
