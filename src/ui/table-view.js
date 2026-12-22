@@ -45,6 +45,7 @@ export class TableView {
     this.live = this.root.querySelector('.live');
     this.dr = new Drawer(this.canvas);
     this.dr.setPuzzle(o);
+    this.dr.setBackground(settings.get().bg || 'filz');
     this.dr.ghost = settings.get().ghost ?? o.net.n <= 49;
     this.pointers = new Map();
     this.mode = null;

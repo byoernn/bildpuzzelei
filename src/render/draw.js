@@ -3,10 +3,13 @@ import { MASK_DIV } from './cutter.js';
 
 export const TRAY = 92;      // Breite der Ablage in CSS-px
 const CELL = 84;             // Platz je Teil in der Ablage
-const COLORS = {
-  table: '#2f3338', tray: '#24272b', trayLine: 'rgba(255,255,255,0.10)',
-  frame: 'rgba(255,255,255,0.40)', frameFill: 'rgba(0,0,0,0.12)',
+// Tischhintergründe, wählbar im Menü
+export const BACKGROUNDS = {
+  filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)' },
+  holz: { table: '#5a3f2b', tray: '#46301f', trayLine: 'rgba(255,240,220,0.14)', frame: 'rgba(255,240,220,0.50)', frameFill: 'rgba(0,0,0,0.16)' },
+  hell: { table: '#e9e4dc', tray: '#d9d2c7', trayLine: 'rgba(0,0,0,0.10)', frame: 'rgba(60,50,40,0.45)', frameFill: 'rgba(0,0,0,0.06)' },
 };
+let COLORS = BACKGROUNDS.filz;
 
 export class Drawer {
   constructor(canvas) {
@@ -19,6 +22,14 @@ export class Drawer {
     this.ghost = false;       // Bild im Rahmen
     this.flash = new Map();   // Gruppe → Ende des Aufleuchtens
     this.lift = null;         // { g, cx, cy } angehobene Gruppe
+  }
+
+  setBackground(name) {
+    this.bg = BACKGROUNDS[name] ? name : 'filz';
+    COLORS = BACKGROUNDS[this.bg];
+    this.canvas.parentElement?.style.setProperty('--tisch', COLORS.table);
+    this.canvas.parentElement?.classList.toggle('tisch-hell', this.bg === 'hell');
+    this.dropLayer();
   }
 
   setPuzzle({ table, pieces, image, net }) {

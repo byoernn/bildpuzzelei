@@ -204,6 +204,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Begriff | Bedeutung |
 | --- | --- |
 | Bild | Die Grafik, aus der ein Puzzle entsteht: Startmotiv oder eigenes Bild |
+| Motiv des Tages | Das Startmotiv, das die Startseite an einem Tag groß zeigt |
 | Startmotiv | Ein mitgeliefertes Bild mit Eintrag in der Quellenliste |
 | Eigenes Bild | Ein Bild aus Galerie, Kamera oder Zwischenablage, nur auf dem Gerät |
 | Puzzle | Bild, Ausschnitt, Muster, Teilezahl, Zusätze, Startwert und Stand zusammen |
@@ -229,6 +230,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Transformation | Drehung und Verschiebung einer Gruppe auf dem Tisch |
 | Einrasten | Zwei Gruppen verschmelzen, weil sie benachbart sind und fast dieselbe Transformation haben |
 | Tisch | Die Fläche, auf der man puzzelt |
+| Tischhintergrund | Farbe des Tisches: Filz, Holz oder Hell; gilt pro Gerät |
 | Rahmen | Umriss der Puzzlefläche auf dem Tisch; Ziel für Gruppen ohne Drehung |
 | Ablage | Leiste mit losen Teilen, filterbar nach Rand und Innen |
 | Randteil | Teil mit mindestens einer Kante am Rand |

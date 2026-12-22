@@ -36,8 +36,7 @@ async function run(name, ctxOpts) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
   await page.goto(base);
-  await page.click('text=Neues Puzzle');
-  await page.click('.kachel >> nth=0');
+  await page.click('.band .kachel >> nth=0');
   await page.waitForSelector('.vorschau-gross canvas');
   await page.click('[data-n="100"]');
   await page.click('[data-act=go]');

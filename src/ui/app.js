@@ -9,6 +9,7 @@ import { db, newId, persistent } from '../store/db.js';
 import { settings } from '../store/settings.js';
 import { motive, motivBlob, thumbUrl } from '../image/motive.js';
 import { t, initLang, setLang, lang } from '../i18n/i18n.js';
+import { drawHero, dayNumber } from './hero.js';
 
 const app = document.getElementById('app');
 const EXTRAS = ['drehen', 'randVerborgen', 'gleichfoermig'];
@@ -23,18 +24,61 @@ function header(title, back = '#/') {
 
 // ---------- Start ----------
 
+const MARK = `<svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 22h14c-2.6-4.4-1.6-10 6-10s8.6 5.6 6 10h14v13c4.4-2.6 10-1.6 10 6s-5.6 8.6-10 6v13H38c2.6-4.4 1.6-9-6-9s-8.6 4.6-6 9H12z"/></svg>`;
+
 async function screenStart() {
-  const lastId = settings.get().last;
-  const last = lastId ? await db.get('puzzle', lastId).catch(() => null) : null;
+  const list = await motive();
+  const day = dayNumber();
+  const daily = list[day % list.length];
+  const all = await db.all('puzzle').catch(() => []);
+  const open = all.filter((r) => !r.fertig).sort((a, b) => b.datum - a.datum).slice(0, 4);
+  const themen = ['landschaft', 'tiere', 'stadt', 'kunst'];
+  const title = (m) => esc(m.titel[lang] || m.titel.de);
   h(`<main class="start">
-      <div class="marke"><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></div>
-      <nav class="knoepfe">
-        ${last && !last.fertig ? `<a class="knopf haupt" href="#/puzzle/${last.id}">${t('start.continue')}</a>` : ''}
-        <a class="knopf ${last && !last.fertig ? '' : 'haupt'}" href="#/bild">${t('start.new')}</a>
+      <header class="marke">
+        ${MARK}<div><h1>${t('app.title')}</h1><p>${t('app.tagline')}</p></div>
+        <a class="rund" href="#/info" aria-label="${t('start.info')}">i</a>
+      </header>
+      <a class="held" href="#/neu/motiv/${encodeURIComponent(daily.id)}">
+        <div class="held-bild"><canvas class="held-canvas" aria-hidden="true"></canvas><canvas class="held-teil" hidden aria-hidden="true"></canvas></div>
+        <div class="held-text">
+          <span class="etikett">${t('start.daily')}</span>
+          <h2>${title(daily)}</h2>
+          <span class="knopf haupt">${t('start.play')}</span>
+        </div>
+      </a>
+      ${open.length ? `<section class="reihe">
+        <h2>${t('start.continue')}</h2>
+        <div class="weiter">${open.map((r) => {
+          const pct = r.total ? Math.round((100 * r.placed) / r.total) : 0;
+          return `<a class="karte" href="#/puzzle/${r.id}">
+            <img src="${thumbUrl(r.bild.motiv)}" alt="" loading="lazy">
+            <span class="balken" data-p="${pct}"></span>
+            <span class="karte-text"><b>${r.placed || 0} / ${r.total || r.n}</b><small>${formatTime(r.ms)}</small></span>
+          </a>`;
+        }).join('')}</div>
+      </section>` : ''}
+      ${themen.map((th) => {
+        const items = list.filter((m) => m.thema === th);
+        if (!items.length) return '';
+        return `<section class="reihe"><h2>${t(`thema.${th}`)}</h2><div class="band">${items.map((m) => `
+          <a class="kachel" href="#/neu/motiv/${encodeURIComponent(m.id)}">
+            <img src="${thumbUrl(m.id)}" alt="" loading="lazy" decoding="async"><span>${title(m)}</span></a>`).join('')}</div></section>`;
+      }).join('')}
+      <nav class="fuss">
         <a class="knopf" href="#/puzzle">${t('start.mine')}</a>
         <a class="knopf" href="#/info">${t('start.info')}</a>
       </nav>
     </main>`);
+  // Fortschritt per CSSOM: style-Attribute im HTML verbietet die CSP.
+  for (const b of app.querySelectorAll('.balken')) b.style.setProperty('--p', `${b.dataset.p}%`);
+  const wrap = app.querySelector('.held-bild');
+  const img = await createImageBitmap(await motivBlob(daily.id));
+  const draw = () => drawHero(wrap, img, day);
+  draw();
+  const ro = new ResizeObserver(draw);
+  ro.observe(wrap);
+  current = { leave() { ro.disconnect(); img.close(); } };
 }
 
 // ---------- Bild wählen ----------
@@ -221,14 +265,23 @@ function openMenu(view, save) {
   d.className = 'ueberlage';
   d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-label="${t('tisch.menu')}">
       <label class="schalter"><input type="checkbox" ${view.dr.ghost ? 'checked' : ''}> <span><b>${t('tisch.ghost')}</b></span></label>
+      <fieldset class="farben"><legend>${t('tisch.bg')}</legend>${['filz', 'holz', 'hell'].map((k) => `
+        <button type="button" class="farbe farbe-${k}" data-bg="${k}" aria-pressed="${view.dr.bg === k}">${t(`bg.${k}`)}</button>`).join('')}</fieldset>
       <a class="knopf" href="#/bild">${t('start.new')}</a>
       <a class="knopf" href="#/puzzle">${t('start.mine')}</a>
-      <a class="knopf" href="#/">${t('nav.back')}</a>
-      <button type="button" class="knopf haupt">✕</button>
+      <a class="knopf" href="#/">${t('nav.home')}</a>
+      <button type="button" class="knopf haupt">${t('start.continue')}</button>
     </div>`;
   const close = () => { d.remove(); view.paused = false; view.lastTick = performance.now(); };
   d.querySelector('input').addEventListener('change', (e) => { view.dr.ghost = e.target.checked; settings.set({ ghost: view.dr.ghost }); view.dirty = true; });
-  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('button')) close(); if (e.target.closest('a')) { save(); close(); } });
+  d.addEventListener('click', (e) => {
+    const bg = e.target.closest('[data-bg]')?.dataset.bg;
+    if (bg) {
+      view.dr.setBackground(bg); settings.set({ bg }); view.dirty = true;
+      for (const x of d.querySelectorAll('[data-bg]')) x.setAttribute('aria-pressed', String(x.dataset.bg === bg));
+      return;
+    }
+    if (e.target === d || e.target.closest('button')) close(); if (e.target.closest('a')) { save(); close(); } });
   view.root.append(d);
   d.querySelector('button').focus();
 }

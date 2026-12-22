@@ -390,14 +390,22 @@ Das Spiel ist eine Seite mit Hash-Routen.
 
 | Bildschirm | Route | Inhalt |
 | --- | --- | --- |
-| Start | `#/` | Weiterpuzzeln (letztes Puzzle) · Neues Puzzle · Meine Puzzle · Info |
+| Start | `#/` | Motiv des Tages groß mit Schnittlinien und einem schwebenden Teil, Knopf „Puzzeln“ · Weiterpuzzeln: bis 4 offene Puzzle als Karten mit Fortschritt · Sammlungen je Thema als Reihe zum Wischen · Meine Puzzle · Info |
 | Bild wählen | `#/bild` | Reiter Startmotive (Kacheln nach Thema) und Meine Bilder; Knöpfe „Aus Galerie“ und „Kamera“ |
 | Einstellen | `#/neu` | Bild mit Vorschau der Schnitte als Linien; Teilezahl (Knöpfe, eigene Zahl, echte Zahl); Muster (erscheint erst ab dem zweiten Muster); Zusätze und Vorlage Knifflig; „Würfeln“ für neue Schnitte; „Los“ |
-| Tisch | `#/puzzle/ID` | Rahmen, Teile, Ablage; Leiste mit Vorschaubild, Ablage-Filter, Aufräumen, Zoom auf alles, Menü; unauffällige Anzeige von Zeit und Teilen am Platz (6.6) |
+| Tisch | `#/puzzle/ID` | Rahmen, Teile, Ablage; Leiste mit Vorschaubild, Ablage-Filter, Aufräumen, Zoom auf alles, Menü mit Bild im Rahmen und Tischhintergrund (Filz, Holz, Hell); unauffällige Anzeige von Zeit und Teilen am Platz (6.6) |
 | Ergebnis | über dem Tisch | Zeit, Teile, Knöpfe |
 | Meine Puzzle | `#/puzzle` | laufende und fertige Puzzle mit Vorschaubild und Fortschritt in Prozent; Löschen |
 | Meine Bilder | `#/bilder` | eigene Bilder, belegter Speicher, Löschen |
 | Info | `#/info` | Sprache, Ton, Vibration, Hinweis zur Altersfreigabe, Datenschutz, Quellen der Startmotive, Lizenzen, Daten löschen |
+
+### 6.1a Gestaltung
+
+Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder statt Listen, ein tägliches Motiv, eine Karte „Weiterpuzzeln“ mit Vorschau und Fortschritt, Sammlungen nach Thema und ein wählbarer Tischhintergrund. Häufige Klagen betreffen Werbung und Abstürze. Bildpuzzelei übernimmt die Muster, nicht das Aussehen einer bestimmten App:
+
+- Warme Papierfläche, Akzent Terrakotta, abgerundete Überschriften (Systemschrift, keine Fremd-Schrift).
+- Motiv des Tages: Tageszahl modulo Zahl der Startmotive. Startwert der Schnitte = Tageszahl. Das Teil schwebt per CSS, `prefers-reduced-motion` hält es an.
+- Kein Element zählt herunter, lockt mit Belohnungen oder drängt zum Weiterspielen.
 
 ### 6.2 Tisch und Ablage
 
