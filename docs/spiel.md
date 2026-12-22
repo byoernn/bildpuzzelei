@@ -556,7 +556,11 @@ Die Datei `public/motive/quellen.json` beschreibt jedes Motiv. Der Bildschirm In
 }
 ```
 
-Ein Test prüft: Jede Datei in `public/motive/` hat einen Eintrag, jede Lizenz ist `CC0-1.0`, `PDM-1.0` oder `eigen`.
+Erlaubte Werte für `lizenz`: `CC0-1.0`, `PDM-1.0`, `eigen` und `gemeinfrei`. Bei `gemeinfrei` nennt das Feld `hinweis` den Grund, zum Beispiel „PD-Art, Maler † 1569“ (alte Gemälde) oder „PD-USGov-NPS“ (Werk einer US-Bundesbehörde).
+
+Ein Test prüft: Jede Bilddatei in `public/motive/` hat einen Eintrag und eine Vorschau `<id>.thumb.webp`. Jede Lizenz hat einen erlaubten Wert. Bei `gemeinfrei` ist `hinweis` gefüllt. Jede Datei ist höchstens 400 KB groß.
+
+Stand 22.12.2026: 12 Motive, Lizenzen über die Commons-API geprüft. Liste und verworfene Kandidaten: `docs/motive-kandidaten.md`.
 
 ## 9. Repo und Katalog
 

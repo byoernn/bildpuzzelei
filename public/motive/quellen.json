@@ -1,0 +1,132 @@
+[
+  {
+    "id": "grand-prismatic",
+    "titel": { "de": "Grand Prismatic Spring von oben", "en": "Grand Prismatic Spring from above" },
+    "thema": "landschaft",
+    "urheber": "National Park Service, Yellowstone National Park",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Grand_Prismatic_(23428929375).jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-NPS",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "herbstfluss",
+    "titel": { "de": "Herbst am Fluss", "en": "Autumn river" },
+    "thema": "landschaft",
+    "urheber": "Jessie Snow, National Park Service, Great Smoky Mountains National Park",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Autumn_river,_October_2017--Jessie_Snow_(25353344697).jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-NPS",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, leicht weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "denali-tundra",
+    "titel": { "de": "Herbsttundra in Denali", "en": "Autumn tundra in Denali" },
+    "thema": "landschaft",
+    "urheber": "National Park Service, Denali National Park",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Red_and_gold_foliage_in_the_fall_in_Denali_(73b9af4e-a3ae-492c-b893-459f331372d4).JPG",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-NPS",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "rainier-herbst",
+    "titel": { "de": "Herbst am Mount Rainier", "en": "Autumn at Mount Rainier" },
+    "thema": "landschaft",
+    "urheber": "National Park Service, Mount Rainier National Park",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Alta_Vista_Trail_Fall_Color_(7bf57f60-7554-4d96-9605-9493a0374d3a).JPG",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-NPS",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, leicht weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "monarchfalter",
+    "titel": { "de": "Monarchfalter im Winterquartier", "en": "Overwintering monarchs" },
+    "thema": "tiere",
+    "urheber": "U.S. Fish and Wildlife Service, Pacific Southwest Region",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Monarch_Butterflies_Overwintering_in_Pacific_Grove,_California_(31524122682).jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-FWS",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "korallenriff",
+    "titel": { "de": "Korallenriff", "en": "Coral reef" },
+    "thema": "tiere",
+    "urheber": "NOAA, National Marine Sanctuaries (Florida Keys)",
+    "quelle": "https://commons.wikimedia.org/wiki/File:FKNMS_-_Reef_(34136062951).jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-NOAA",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, leicht weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "wiesenblumen",
+    "titel": { "de": "Gelbe Blumenwiese", "en": "Yellow wildflower meadow" },
+    "thema": "tiere",
+    "urheber": "National Park Service, Great Smoky Mountains National Park",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Rudbeckia_hirta_(50394300448).jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-USGov-NPS",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "quilt-blockhaus",
+    "titel": { "de": "Quilt im Blockhaus-Muster", "en": "Log Cabin quilt" },
+    "thema": "stadt",
+    "urheber": "Unbekannt, USA, um 1865; Foto: The Metropolitan Museum of Art",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Quilt,_Log_Cabin_pattern,_Light_and_Dark_variation_MET_DT10671.jpg",
+    "lizenz": "CC0-1.0",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "quilt-stern",
+    "titel": { "de": "Quilt mit Sternen", "en": "Star of Bethlehem quilt" },
+    "thema": "stadt",
+    "urheber": "Ellen Morton Littlejohn, Margaret Morton Bibb; Foto: The Metropolitan Museum of Art",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Quilt,_Star_of_Bethlehem_pattern_variation_MET_DP244125.jpg",
+    "lizenz": "CC0-1.0",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, leicht weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "jaeger-im-schnee",
+    "titel": { "de": "Die Jäger im Schnee", "en": "Hunters in the Snow" },
+    "thema": "kunst",
+    "urheber": "Pieter Bruegel der Ältere",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-Art, Maler † 1569",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "kornernte",
+    "titel": { "de": "Die Kornernte", "en": "The Harvesters" },
+    "thema": "kunst",
+    "urheber": "Pieter Bruegel der Ältere",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder-_The_Harvesters_-_Google_Art_Project.jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-Art, Maler † 1569",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, leicht weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "sternennacht",
+    "titel": { "de": "Sternennacht", "en": "The Starry Night" },
+    "thema": "kunst",
+    "urheber": "Vincent van Gogh",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-Art, Maler † 1890",
+    "abgerufen": "2026-12-22",
+    "bearbeitung": "verkleinert auf 2048 px, weichgezeichnet, WebP, Metadaten entfernt"
+  }
+]

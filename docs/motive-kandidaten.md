@@ -1,8 +1,59 @@
-# Startmotive – Kandidaten
+# Startmotive
 
-Stand: 22.12.2026 · Status: Entwurf
+Stand: 22.12.2026 · Status: Auswahl fertig, Abnahme durch den Inhaber offen
 
-## Wichtiger Hinweis zur Prüfung
+## Ausgewählt (Lizenz geprüft am 22.12.2026)
+
+Die Lizenz jeder Datei ist über die Commons-API geprüft (Feld `LicenseShortName`).
+Die Bilder liegen in `public/motive/`, die Quellenliste in `public/motive/quellen.json`.
+Jede Datei ist auf 2048 px an der langen Seite verkleinert und als WebP gespeichert. Die Metadaten sind entfernt.
+Einige Bilder sind leicht weichgezeichnet. Nur so passen sie unter 400 KB.
+
+| id | Titel (de) | Thema | Lizenz laut API | Vorlage | Quelle | WebP (KB) |
+|---|---|---|---|---|---|---|
+| grand-prismatic | Grand Prismatic Spring von oben | Landschaft | Public domain | PD-USGov-NPS | [Commons](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Grand_Prismatic_%2823428929375%29.jpg) | 264 |
+| herbstfluss | Herbst am Fluss | Landschaft | Public domain | PD-USGov-NPS | [Commons](https://commons.wikimedia.org/wiki/File:Autumn_river,_October_2017--Jessie_Snow_%2825353344697%29.jpg) | 381 |
+| denali-tundra | Herbsttundra in Denali | Landschaft | Public domain | PD-USGov-NPS | [Commons](https://commons.wikimedia.org/wiki/File:Red_and_gold_foliage_in_the_fall_in_Denali_%2873b9af4e-a3ae-492c-b893-459f331372d4%29.JPG) | 353 |
+| rainier-herbst | Herbst am Mount Rainier | Landschaft | Public domain | PD-USGov-NPS | [Commons](https://commons.wikimedia.org/wiki/File:Alta_Vista_Trail_Fall_Color_%287bf57f60-7554-4d96-9605-9493a0374d3a%29.JPG) | 398 |
+| monarchfalter | Monarchfalter im Winterquartier | Tiere und Pflanzen | Public domain | PD-USGov-FWS | [Commons](https://commons.wikimedia.org/wiki/File:Monarch_Butterflies_Overwintering_in_Pacific_Grove,_California_%2831524122682%29.jpg) | 307 |
+| korallenriff | Korallenriff | Tiere und Pflanzen | Public domain | PD-USGov-NOAA | [Commons](https://commons.wikimedia.org/wiki/File:FKNMS_-_Reef_%2834136062951%29.jpg) | 385 |
+| wiesenblumen | Gelbe Blumenwiese | Tiere und Pflanzen | Public domain | PD-USGov-NPS | [Commons](https://commons.wikimedia.org/wiki/File:Rudbeckia_hirta_%2850394300448%29.jpg) | 358 |
+| quilt-blockhaus | Quilt im Blockhaus-Muster | Städte und Dinge | CC0 | CC-Zero (Met Open Access) | [Commons](https://commons.wikimedia.org/wiki/File:Quilt,_Log_Cabin_pattern,_Light_and_Dark_variation_MET_DT10671.jpg) | 380 |
+| quilt-stern | Quilt mit Sternen | Städte und Dinge | CC0 | CC-Zero (Met Open Access) | [Commons](https://commons.wikimedia.org/wiki/File:Quilt,_Star_of_Bethlehem_pattern_variation_MET_DP244125.jpg) | 387 |
+| jaeger-im-schnee | Die Jäger im Schnee | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_%28Winter%29_-_Google_Art_Project.jpg) | 394 |
+| kornernte | Die Kornernte | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder-_The_Harvesters_-_Google_Art_Project.jpg) | 384 |
+| sternennacht | Sternennacht | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg) | 385 |
+
+Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 2 Dinge (keine Stadt), 3 Kunst.
+
+### Offene Punkte zur Auswahl
+
+- Der Test in `spiel.md` 8.3 erlaubt nur `CC0-1.0`, `PDM-1.0` und `eigen`. Die Liste nutzt auch `gemeinfrei` (mit Feld `hinweis`). Kapitel 8.3 und der Test müssen `gemeinfrei` und `hinweis` aufnehmen.
+- US-Behördenfotos sind in den USA gemeinfrei. Außerhalb der USA ist der Status nicht ganz eindeutig (siehe unten).
+- Das Bild `herbstfluss` nennt eine Fotografin (Jessie Snow). Der Park stellt das Bild als gemeinfrei bereit. Ob sie Angestellte des Parks ist, ist nicht geprüft.
+- `quilt-stern` hat eine große graue Fläche zwischen den Sternen. `monarchfalter` hat links einen unscharfen Hintergrund. Beide Motive sind schwer, aber spielbar. Ersatz ist möglich.
+- Ein Stadtmotiv fehlt. Kandidat für später: Painted Ladies von Carol M. Highsmith.
+
+### Verworfen
+
+| Kandidat | Grund |
+|---|---|
+| Grand Prismatic Spring (Brocken Inaglory) | CC BY-SA 3.0 |
+| Lena-Delta (Landsat, Public domain) | Original 3100 px. Commons gab das Original wegen Ratenbegrenzung (HTTP 429) nicht heraus |
+| Bryce Canyon BRCA3804 (PD-USGov-NPS) | Original nicht ladbar (HTTP 429); schwarzer Scan-Rand, dunkel |
+| Bryce Canyon, Fotos „GIP" (naturenps) | Teilnehmer eines Praktikanten-Programms, nicht sicher Bundesangestellte; ein Bild zeigt eine Person |
+| Colorful thermophiles at Grand Prismatic | Viel Nebel, große graue Flächen |
+| Meigs Falls (Warren Bielenberg) | Fotograf vermutlich Freiwilliger, Status unsicher |
+| Eye of the Sahara (USGS, CC0) | Plakat mit viel Text |
+| Cubism – Landsat Style (USGS) | CC BY 2.0 |
+| Brücke über den Seerosenteich (Monet, Met 437127) | Met: isPublicDomain = false |
+| Herbstlandschaft (Tiffany, Met 282) | Met: isPublicDomain = false |
+| Weizenfeld mit Zypressen (van Gogh, Met 436535) | Lizenz frei; nicht gewählt, zweites Bild von van Gogh |
+| Met-Bilder direkt (images.metmuseum.org) | Weiterleitung auf images2.metmuseum.org, Host gesperrt; Commons-Kopien genutzt |
+
+## Frühere Kandidaten
+
+### Wichtiger Hinweis zur Prüfung
 
 Die Lizenz ist für **keine** Datei auf ihrer eigenen Seite bestätigt.
 Die Sitzung durfte `commons.wikimedia.org` und `api.artic.edu` nicht abrufen (Netzwerk-Einstellung).
@@ -12,7 +63,7 @@ Vor der Übernahme muss jemand jede Seite öffnen und Lizenz, Urheber und Auflö
 
 Auflösung „unbekannt" heißt: Die Suche nannte keine Pixelzahl. Mindestens 3000 px an der langen Seite müssen noch geprüft werden.
 
-## Tabelle
+### Tabelle
 
 | Nr. | Arbeitstitel (de / en) | Thema | Urheber | Lizenz (laut Quelle) | Seiten-URL | Original-Auflösung | Abruf | Warum gutes Puzzle-Motiv | Bedenken |
 |---|---|---|---|---|---|---|---|---|---|
@@ -37,7 +88,7 @@ Auflösung „unbekannt" heißt: Die Suche nannte keine Pixelzahl. Mindestens 30
 | 19 | Die Kornernte / The Harvesters | Gemälde | Pieter Bruegel d. Ä. († 1569) | Open Access / Public Domain laut Met (prüfen) | https://metmuseum.org/art/collection/search/435809 | unbekannt (prüfen) | 22.12.2026 | Goldenes Feld, Landschaft, Details | Gemalte Personen (unproblematisch) |
 | 20 | Weizenfeld mit Zypressen / Wheat Field with Cypresses | Gemälde | Vincent van Gogh († 1890) | Open Access / Public Domain laut Met (prüfen) | https://www.metmuseum.org/art/collection/search/436535 | unbekannt (prüfen) | 22.12.2026 | Wolkenwirbel, Feld, starke Struktur | Himmel recht groß |
 
-## Reserve
+### Reserve
 
 | Nr. | Arbeitstitel | Urheber | Lizenz | Seiten-URL | Auflösung | Bedenken |
 |---|---|---|---|---|---|---|
@@ -45,7 +96,7 @@ Auflösung „unbekannt" heißt: Die Suche nannte keine Pixelzahl. Mindestens 30
 | R2 | Brücke über den Seerosenteich / Bridge over a Pond of Water Lilies | Claude Monet († 1926), Met 437127 | Open Access nicht bestätigt (prüfen) | https://www.metmuseum.org/art/collection/search/437127 | unbekannt | Audio-Guide-Seite nennt Einschränkung |
 | R3 | Herbstbäume bei Sonnenuntergang / Fall Trees at Necedah | USFWS | Public domain (prüfen) | https://fws.gov/media/fall-trees-illuminated-setting-sun-necedah-national-wildlife-refuge | unbekannt | – |
 
-## Allgemeine Bedenken
+### Allgemeine Bedenken
 
 - **PD-Art:** Commons kennzeichnet Fotos gemeinfreier Gemälde als „Public domain". Das ist keine CC0-Erklärung, aber gemeinfrei. In Deutschland sind solche Reproduktionen seit 2021 frei (§ 68 UrhG).
 - **US-Bundesbehörden (NPS, USFWS, USGS, NOAA):** Werke von Bundesangestellten sind in den USA gemeinfrei. Außerhalb der USA ist der Status nicht ganz eindeutig. Fremde Fotos auf diesen Seiten können geschützt sein. Darum zählt der Vermerk auf der Einzelseite.
