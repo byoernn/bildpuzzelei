@@ -22,7 +22,7 @@ Beteiligte: der Inhaber (Entscheidungen, Startmotive, Freigaben), Spielende ab 1
 
 - Web-Spiel ohne Framework-Zwang. Vorschlag: reines JavaScript mit ES-Modulen, gebündelt mit Vite oder esbuild, wie in `truegames-core`.
 - Keine Laufzeit-Abhängigkeit von fremden Hosts. Schriften liegen als WOFF2 im Spiel.
-- Hosting auf GitHub Pages unter `byoernn.github.io/bildpuzzelei/`. Das Spiel braucht keinen Server. Cloudflare nutzen nur Spiele mit Server (Entscheidung des Inhabers vom 22.12.2026, B15).
+- Hosting als Cloudflare Worker nur mit statischen Dateien unter `bildpuzzelei.byoernn.workers.dev`. Jedes Spiel braucht eine eigene Herkunft (B16). Das Spiel braucht keinen Server-Code.
 - Content-Security-Policy als Meta-Tag in `index.html`: `default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 - Ein Repo pro Spiel, privat angelegt. Der Inhaber schaltet es öffentlich.
 - Committen, pushen und Cloudflare ändern nur auf ausdrückliche Anweisung des Inhabers.
@@ -64,7 +64,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage | Seite |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
-| Seiten-Bau | `tools/build-site.mjs` | Stellt `index.html`, `src/`, `public/` und `lab/` für GitHub Pages zusammen | GitHub Actions |
+| Seiten-Bau | `tools/build-site.mjs` | Stellt `index.html`, `src/`, `public/`, `lab/`, `sw.js` und `_headers` in `_site` zusammen | Workers Builds, GitHub Actions |
 
 Schnittstelle des Generators:
 
@@ -110,10 +110,14 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 
 ## 7. Verteilungssicht
 
-- GitHub Pages unter `https://byoernn.github.io/bildpuzzelei/`, nur statische Dateien. Alle Pfade im Spiel sind relativ. So läuft es auch unter einem Unterpfad.
-- Der Workflow `.github/workflows/pages.yml` testet, baut `_site` und veröffentlicht bei jedem Push auf `main`.
-- GitHub Pages erlaubt keine eigenen HTTP-Header. CSP und `Referrer-Policy: no-referrer` stehen darum als Meta-Tags in `index.html`. `Permissions-Policy` fehlt. Das Spiel fragt Kamera, Ort und Mikrofon nie an: Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
-- Voraussetzung: Das Repo ist öffentlich, und unter Settings → Pages ist „GitHub Actions“ als Quelle gewählt.
+- Cloudflare Worker `bildpuzzelei` nur mit statischen Dateien (Workers Static Assets, Free-Plan), Adresse `https://bildpuzzelei.byoernn.workers.dev/`. Es gibt keinen Server-Code.
+- Grund: Jedes Spiel braucht eine eigene Herkunft (Origin). Unter `byoernn.github.io` teilen sich alle Spiele `localStorage`, IndexedDB und den Service-Worker-Bereich. Dann überschreiben sie sich gegenseitig `truegames.progress`. Der Katalog verlangt darum eine eigene Subdomain je Spiel (`truegames-catalog`, README, Kapitel 7.6). Entscheidung des Inhabers vom 22.12.2026.
+- `wrangler.toml` beschreibt den Worker. Der Build-Befehl `node tools/build-site.mjs` stellt `_site` zusammen. Workers Builds verbindet das Repo mit Cloudflare und veröffentlicht bei jedem Push auf `main`. Die Verbindung richtet der Inhaber ein.
+- `_site/_headers` setzt echte HTTP-Header: CSP, `Referrer-Policy: no-referrer`, `Permissions-Policy` (Kamera, Mikrofon und Ort aus), `X-Content-Type-Options`, `frame-ancestors 'none'`. Für `sw.js` gilt `Cache-Control: no-cache`. Die Meta-Tags in `index.html` bleiben als zweite Sicherung.
+- Das Spiel fragt Kamera, Ort und Mikrofon nie an. Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
+- Cloudflare leitet `/index.html` auf `/` um. Der Service Worker legt darum `./` in den Cache, nicht `index.html` (8.4).
+- Alle Pfade im Spiel sind relativ. Das Spiel läuft also auch unter einem Unterpfad.
+- Bis zum Umzug lief das Spiel auf GitHub Pages (`https://byoernn.github.io/bildpuzzelei/`, Workflow `pages.yml`). Daten dort zieht das Spiel nicht mit um: Eine neue Herkunft beginnt mit leerem Speicher.
 - Der Service Worker cacht alle Assets und Startmotive beim ersten Start. Neue Versionen lädt er im Hintergrund und aktiviert sie beim nächsten Start. Details in 8.4.
 
 ## 8. Querschnittliche Konzepte
@@ -139,12 +143,12 @@ Alle Texte stehen in `de.js` und `en.js`. Das sind JavaScript-Module, weil JSON-
 
 Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotive, eigene Bilder, Speichern.
 
-- `sw.js` liegt neben `index.html`. Sein Geltungsbereich ist also das ganze Spiel, auch unter dem Unterpfad von GitHub Pages.
-- `tools/sw-build.mjs` schreibt beim Build die Vorab-Liste in `sw.js`: `index.html`, `manifest.webmanifest`, alles unter `src/` und `public/`. Das Labor gehört nicht dazu.
+- `sw.js` liegt neben `index.html`. Sein Geltungsbereich ist also das ganze Spiel, auch unter einem Unterpfad.
+- `tools/sw-build.mjs` schreibt beim Build die Vorab-Liste in `sw.js`: `./` (die Startseite), `manifest.webmanifest`, alles unter `src/` und `public/`. Das Labor gehört nicht dazu.
 - Die Cache-Version ist eine Prüfsumme über alle Dateien der Vorab-Liste. Jede Änderung einer Datei ändert also `sw.js`. Der Browser installiert dann die neue Version.
 - Beim Installieren lädt der Service Worker alle Dateien mit `cache: 'reload'`. So mischt er keine alten Dateien aus dem HTTP-Cache mit neuen.
 - Die neue Version wartet, bis kein Fenster des Spiels mehr offen ist (kein `skipWaiting`). So laufen nie alte und neue Module gemischt. Danach löscht sie die alten Caches.
-- Anfragen beantwortet er zuerst aus dem Cache, sonst aus dem Netz. Jeder Seitenaufruf bekommt `index.html`, auch mit `?test`.
+- Anfragen beantwortet er zuerst aus dem Cache, sonst aus dem Netz. Jeder Seitenaufruf bekommt die Startseite `./`, auch mit `?test`.
 - Auf `localhost` registriert das Spiel den Service Worker nur mit `?sw`. Sonst zeigt der Cache beim Entwickeln alte Dateien.
 - `manifest.webmanifest` mit Icons in `public/icons/` macht das Spiel installierbar (`display: standalone`, `orientation: any`).
 
@@ -176,7 +180,8 @@ Siehe [spiel.md](spiel.md), Kapitel 6.
 | B12 | 22.12.2026 | Teilezahlen wie gekaufte Puzzle: 12, 24, 49, 100, 200, 300, 500, 1000 | Vertraute Größen; Entscheidung des Inhabers | Stufen mit Namen |
 | B13 | 22.12.2026 | Drehen nur per Tippen | Einfach; Entscheidung des Inhabers | Drehen mit zwei Fingern |
 | B14 | 22.12.2026 | Kamera über die Dateiauswahl des Systems | Keine Kamera-Berechtigung im Spiel nötig | `getUserMedia` |
-| B15 | 22.12.2026 | Hosting auf GitHub Pages | Das Spiel braucht keinen Server; Cloudflare nur für Spiele mit Server. Entscheidung des Inhabers | Cloudflare Workers mit statischen Assets |
+| B15 | 22.12.2026 | Hosting auf GitHub Pages. Abgelöst durch B16 | Das Spiel braucht keinen Server; Cloudflare nur für Spiele mit Server. Entscheidung des Inhabers | Cloudflare Workers mit statischen Assets |
+| B16 | 22.12.2026 | Hosting als Cloudflare Worker mit statischen Dateien, `bildpuzzelei.byoernn.workers.dev` | Eigene Herkunft je Spiel: Unter `byoernn.github.io` überschreiben sich die Spiele `truegames.progress`. Der Katalog verlangt eine eigene Subdomain. Entscheidung des Inhabers für alle Spiele | GitHub Pages mit eigener Domain (keine Domain vorhanden) |
 
 ## 10. Qualitätsanforderungen
 
@@ -246,4 +251,5 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
 | Erfolg | Ziel wie „Löse ein Puzzle mit 100 Teilen“; die TrueGames-App zeigt es über `truegames.progress` an |
+| Herkunft (Origin) | Schema, Host und Port einer Adresse; der Browser trennt Speicher und Service Worker nach Herkunft |
 | Vorab-Liste | Dateien, die der Service Worker beim ersten Start in den Cache legt |

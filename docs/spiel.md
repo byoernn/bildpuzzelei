@@ -507,7 +507,7 @@ Bei 1000 Teilen sind das unter 20 KB. Das Spiel speichert 500 ms nach jedem Able
 
 ### 7.5 Fortschritt für die TrueGames-App (`truegames.progress` v1)
 
-Das Spiel schreibt `localStorage['truegames.progress']` im Format v1, wie Käsekästchen (`kaesekaestchen/docs/spiel.md`, Kapitel 6). Es nutzt kein `xp` und kein `level`. Das Format beschreibt `truegames-catalog/docs/progress.md`, Stand 22.12.2026 im Pull Request 2 (noch nicht in `main`). Prüfen mit `npm run check-progress -- <datei>`. Das Format entspricht `ProgressFile.parse` in `truegames-android`.
+Das Spiel schreibt `localStorage['truegames.progress']` im Format v1, wie Käsekästchen (`kaesekaestchen/docs/spiel.md`, Kapitel 6). Es nutzt kein `xp` und kein `level`. Das Format beschreibt `truegames-catalog/docs/progress.md`, seit 22.12.2026 in `main`. Prüfen mit `npm run check-progress -- <datei>`. Das Format entspricht `ProgressFile.parse` in `truegames-android`.
 
 Umsetzung in `src/store/progress.js`:
 
@@ -607,7 +607,7 @@ docs/         spiel.md (diese Datei), architektur.md
 
 - `title`, `description`, `tags` und `saveInfo` auf Deutsch und Englisch.
 - `id: bildpuzzelei`, `type: pwa`, Kategorie `denken` oder `entspannen`, `orientation: any`, `durationMin: 15`, `offline: true`, `ageRating.usk: 0`, `isOwnTitle: true`, `hasDemoOrLite: false`.
-- `web.allowedHosts`: nur der Spiel-Host `byoernn.github.io`.
+- `web.url`: `https://bildpuzzelei.byoernn.workers.dev/`. `web.allowedHosts`: nur dieser Host. Eine eigene Herkunft je Spiel ist Pflicht, siehe architektur.md, Kapitel 7.
 - `saveInfo`: „Bilder und Puzzle bleiben nur auf diesem Gerät. Kein Upload.“
 - `truegamesProgress: true`, wenn das Spiel `truegames.progress` v1 schreibt (7.5).
 - Kuratierung nach `truegames-catalog/CONTRIBUTING.md`: keine Käufe, keine Demo, keine Werbung, kein Tracking, keine Fremd-Hosts, läuft in der Android-WebView mit Touch, Start ohne Netz.
@@ -641,6 +641,6 @@ docs/         spiel.md (diese Datei), architektur.md
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
 6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig.
-7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Offen: Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag (braucht eine Freigabe für `truegames-catalog`).
+7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) vorbereitet. Offen: Worker verbinden (Inhaber), GitHub Pages abschalten oder weiterleiten, Screenshots, Kuratierungs-Checkliste. Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

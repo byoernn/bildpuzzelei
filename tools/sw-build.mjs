@@ -19,6 +19,11 @@ export function precacheFiles() {
   return ['index.html', 'manifest.webmanifest', ...walk('src/', []), ...walk('public/', [])];
 }
 
+/** index.html ist über './' erreichbar und geht nur in die Prüfsumme ein, nicht in den Cache. */
+function cached(files) {
+  return ['./', ...files.filter((f) => f !== 'index.html')];
+}
+
 export function swSource() {
   const files = precacheFiles();
   const h = createHash('sha256');
@@ -27,5 +32,5 @@ export function swSource() {
   const src = readFileSync(new URL('sw.js', root), 'utf8');
   const marker = "/* PRECACHE */ { version: 'dev', files: [] }";
   if (!src.includes(marker)) throw new Error('Marke in sw.js fehlt');
-  return src.replace(marker, JSON.stringify({ version, files: ['./', ...files] }));
+  return src.replace(marker, JSON.stringify({ version, files: cached(files) }));
 }

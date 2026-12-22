@@ -1,0 +1,12 @@
+# Cloudflare Worker nur mit statischen Dateien (Free-Plan), kein Server-Code (architektur.md, Kapitel 7).
+# Eigene Herkunft je Spiel: https://bildpuzzelei.byoernn.workers.dev/
+# Deploy über Workers Builds, verbunden durch den Inhaber.
+name = "bildpuzzelei"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[build]
+command = "node tools/build-site.mjs"
+
+[assets]
+directory = "./_site"

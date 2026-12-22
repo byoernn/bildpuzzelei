@@ -26,9 +26,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || !req.url.startsWith(scope)) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    // Seitenaufrufe (auch mit ?test oder #/…) bekommen immer index.html
+    // Seitenaufrufe (auch mit ?test oder #/…) bekommen immer die Startseite './'.
+    // Nicht 'index.html': Cloudflare leitet es auf '/' um, und eine Umleitung aus dem Cache lehnt der Browser ab.
     if (req.mode === 'navigate' && !new URL(req.url).pathname.includes('/lab/')) {
-      const hit = await c.match(new URL('index.html', scope));
+      const hit = await c.match(scope);
       if (hit) return hit;
     }
     return (await c.match(req, { ignoreSearch: true })) || fetch(req);
