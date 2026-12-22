@@ -320,6 +320,8 @@ Die Teile werden nicht gespeichert. Beim Fortsetzen schneidet das Spiel sie aus 
 - Das Spiel zeichnet nur nach einer Änderung, nicht in jedem Frame.
 - Beim Ziehen zeichnet es alle ruhenden Teile einmal in eine Hintergrund-Ebene. Jeder Frame kopiert dann die Ebene und zeichnet nur die gezogene Gruppe darüber.
 - Kein `shadowBlur` zur Laufzeit. Schatten sind vorgerendert. Das angehobene Teil bekommt nur einen versetzten zweiten Schatten.
+- Zweiter Schatten (`Drawer.shadowOf`, `drawLiftShadow`): eine weiche schwarze Silhouette je Teil. Sie entsteht beim ersten Anheben in niedriger Auflösung (höchstens 24 px Breite) und bleibt danach im Speicher. Versatz 6 px nach rechts und 10 px nach unten am Bildschirm, auch bei gedrehten Gruppen, Deckkraft 0,32.
+- Bei Gruppen zeichnet der Zeichner den Schatten nur für Randteile. Der Schatten innerer Teile läge ganz unter der Gruppe. Messung (Chromium, Handy-Profil, 300 Teile in einer Gruppe): erstes Anheben 24 ms statt 430 ms, danach 2 ms je Bild.
 - Teile außerhalb des sichtbaren Bereichs zeichnet das Spiel nicht.
 - Die Reihenfolge beim Zeichnen ist eine Liste von Gruppen. Die zuletzt bewegte Gruppe liegt oben.
 
@@ -443,8 +445,14 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 
 ### 6.4 Tastatur und Barrierefreiheit
 
-- Tab wählt Gruppen der Reihe nach, Pfeiltasten verschieben, R dreht, Enter legt ab, Leertaste holt das nächste Teil aus der Ablage.
-- Eine Live-Region sagt an: „Eingerastet. 37 von 100 Teilen verbunden.“
+- Der Tisch ist ein Element im Tab-Ablauf (nach der Leiste). Er hat einen sichtbaren Fokusrahmen. Ein versteckter Hilfetext nennt die Tasten.
+- Tab wählt lose Gruppen der Reihe nach: Zeilen von oben nach unten, darin von links nach rechts. Umschalt+Tab geht zurück. Nach der letzten Gruppe verlässt Tab den Tisch. Der Tisch hält den Fokus also nicht fest.
+- Die gewählte Gruppe hat einen gestrichelten Umriss. Die Ansicht schwenkt, wenn sie nicht ganz sichtbar ist.
+- Pfeiltasten heben die gewählte Gruppe an und verschieben sie um 24 px am Bildschirm, mit Umschalt um 4 px. Ohne Wahl schwenken die Pfeiltasten die Ansicht.
+- R dreht die Gruppe um ihre Mitte (nur mit dem Zusatz Drehen). Enter legt ab und prüft das Einrasten. Nach dem Einrasten bleibt die neue Gruppe gewählt, außer sie liegt fest im Rahmen.
+- Leertaste holt das erste Teil der Ablage (nach Filter) in die Mitte der Ansicht, wählt es und hebt es an.
+- Escape legt ab und hebt die Wahl auf. Ein Klick oder Fingertipp beendet die Wahl ebenfalls. H gibt einen Tipp (6.5a).
+- Eine Live-Region sagt an: „Eingerastet. 37 von 100 Teilen verbunden.“ Sie nennt auch die Wahl („Teil 3 von 17 gewählt.“) und das Holen aus der Ablage.
 - Farbe ist nie das einzige Merkmal. Der Fortschritt steht auch als Zahl da.
 - `prefers-reduced-motion` schaltet Animationen ab.
 - Hinweis: Ein Puzzle braucht das Sehen. Ein Screenreader-Modus ist nicht geplant.
@@ -707,7 +715,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne und Schalter für Vibration erledigt am 22.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur und zweiter Schatten erledigt am 22.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

@@ -3,13 +3,15 @@ import { MASK_DIV } from './cutter.js';
 import { piecePath } from '../cut/index.js';
 
 export const TRAY = 92;      // Breite der Ablage in CSS-px
-export const CELL = 84;
-const SPIN_MS = 120;          // Dauer der Drehanimation             // Platz je Teil in der Ablage
+export const CELL = 84;      // Platz je Teil in der Ablage
+const SPIN_MS = 120;          // Dauer der Drehanimation
+// Zweiter Schatten beim Anheben: Versatz in Bildschirm-Pixeln, Weichheit in Tischeinheiten
+const SHADOW_DX = 6, SHADOW_DY = 10, SHADOW_BLUR = 5;
 // Tischhintergründe, wählbar im Menü
 export const BACKGROUNDS = {
-  filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)' },
-  holz: { table: '#5a3f2b', tray: '#46301f', trayLine: 'rgba(255,240,220,0.14)', frame: 'rgba(255,240,220,0.50)', frameFill: 'rgba(0,0,0,0.16)' },
-  hell: { table: '#e9e4dc', tray: '#d9d2c7', trayLine: 'rgba(0,0,0,0.10)', frame: 'rgba(60,50,40,0.45)', frameFill: 'rgba(0,0,0,0.06)' },
+  filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)', sel: '#ffd36b' },
+  holz: { table: '#5a3f2b', tray: '#46301f', trayLine: 'rgba(255,240,220,0.14)', frame: 'rgba(255,240,220,0.50)', frameFill: 'rgba(0,0,0,0.16)', sel: '#ffe08a' },
+  hell: { table: '#e9e4dc', tray: '#d9d2c7', trayLine: 'rgba(0,0,0,0.10)', frame: 'rgba(60,50,40,0.45)', frameFill: 'rgba(0,0,0,0.06)', sel: '#1f5fbf' },
 };
 let COLORS = BACKGROUNDS.filz;
 
@@ -25,6 +27,8 @@ export class Drawer {
     this.flash = new Map();   // Gruppe → Ende des Aufleuchtens
     this.spin = new Map();    // Gruppe → { px, py, t0 }: Drehanimation 120 ms (spiel.md, 6.3)
     this.lift = null;         // { g, cx, cy } angehobene Gruppe
+    this.sel = -1;            // mit der Tastatur gewählte Gruppe (spiel.md, 6.4)
+    this.shadowAlpha = 0.32;  // Deckkraft des zweiten Schattens
   }
 
   setBackground(name) {
@@ -295,6 +299,7 @@ export class Drawer {
     const members = T.members.get(g);
     // Filter Rand/Innen wirkt auch auf lose Einzelteile auf dem Tisch: unpassende treten zurück (spiel.md, 6.2)
     const dim = !lifted && this.filteredOut(g, members);
+    if (lifted) this.drawLiftShadow(ctx, g, members, vx0, vy0, vx1, vy1);
     if (dim) { ctx.save(); ctx.globalAlpha = 0.18; }
     for (const i of members) {
       const P = this.pieces[i];
@@ -313,6 +318,74 @@ export class Drawer {
       }
     }
     if (dim) ctx.restore();
+  }
+
+  // ---------- Zweiter Schatten beim Anheben (spiel.md, 4.3 und 6.3) ----------
+
+  /** Weiche Silhouette von Teil i, einmal erzeugt und dann zwischengespeichert. Kein shadowBlur zur Laufzeit. */
+  shadowOf(i) {
+    this.shadows ??= new Map();
+    let s = this.shadows.get(i);
+    if (s) return s;
+    const P = this.pieces[i], bmp = P.bmp;
+    // Ein Viertel der Auflösung reicht für einen weichen Schatten: schneller und wenig Speicher
+    const k = Math.min(1, 24 / P.bw);                  // Schatten-Pixel je Tischeinheit
+    const w = Math.max(4, Math.round(P.bw * k)), h = Math.max(4, Math.round(P.bh * k));
+    const r = Math.max(2, Math.round(SHADOW_BLUR * k)); // Weichheit in Schatten-Pixeln
+    const c = document.createElement('canvas');
+    c.width = w + 2 * r; c.height = h + 2 * r;
+    const x = c.getContext('2d');
+    // Weich durch mehrfaches, versetztes Zeichnen: läuft in allen Browsern, auch ohne ctx.filter
+    const steps = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+    for (const f of [1, 0.5]) for (const [dx, dy] of steps) {
+      x.globalAlpha = 1 / 9;
+      x.drawImage(bmp, r + dx * r * f, r + dy * r * f, w, h);
+    }
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, c.width, c.height);
+    s = { c, pad: r / k };
+    this.shadows.set(i, s);
+    return s;
+  }
+
+  /** Versetzter, weicher Schatten unter der angehobenen Gruppe. Der Versatz bleibt am Bildschirm gleich, auch bei Drehung. */
+  drawLiftShadow(ctx, g, members, vx0, vy0, vx1, vy1) {
+    const T = this.table, z = this.view.zoom * 1.05;
+    const a = -((T.angle(g) + this.spinOffset(g)) * Math.PI) / 180;
+    const sx = SHADOW_DX / z, sy = SHADOW_DY / z;
+    const ox = sx * Math.cos(a) - sy * Math.sin(a), oy = sx * Math.sin(a) + sy * Math.cos(a);
+    ctx.save();
+    if (!(this.shadowAlpha > 0)) return;
+    ctx.globalAlpha = this.shadowAlpha;
+    for (const i of members) {
+      const P = this.pieces[i];
+      if (!P) continue;
+      // Innere Teile: Ihr Schatten läge ganz unter den Nachbarn der Gruppe. Nur Randteile zeichnen.
+      if (members.length > 1 && T.nb[i].length === 4 && T.nb[i].every((q) => T.group[q] === g)) continue;
+      const [x, y] = T.toTable(g, P.bx + P.bw / 2, P.by + P.bh / 2);
+      const r = 0.75 * (P.bw + P.bh) + 20 / z;
+      if (x + r < vx0 || y + r < vy0 || x - r > vx1 || y - r > vy1) continue;
+      const s = this.shadowOf(i);
+      ctx.drawImage(s.c, P.bx - s.pad + ox, P.by - s.pad + oy, P.bw + 2 * s.pad, P.bh + 2 * s.pad);
+    }
+    ctx.restore();
+  }
+
+  // ---------- Auswahl mit der Tastatur (spiel.md, 6.4) ----------
+
+  drawSel(ctx) {
+    const T = this.table, g = this.sel;
+    if (g == null || g < 0 || !T.members.has(g)) return;
+    const z = this.view.zoom;
+    ctx.save();
+    this.groupTransform(ctx, g, this.lift?.g === g ? this.lift : null);
+    ctx.lineWidth = 3 / z;
+    ctx.setLineDash([8 / z, 5 / z]);
+    ctx.strokeStyle = COLORS.sel;
+    for (const p of T.members.get(g)) ctx.stroke(this.hintPath(p));
+    ctx.restore();
   }
 
   /** true, wenn g ein loses Einzelteil ist, das nicht zum Filter passt. Gruppen und Teile im Rahmen bleiben sichtbar. */
@@ -353,6 +426,7 @@ export class Drawer {
   draw() {
     this.drawScene(this.ctx, this.lift ? this.lift.g : -1);
     if (this.lift) this.drawGroup(this.ctx, this.lift.g, this.lift);
+    if (this.sel >= 0) this.drawSel(this.ctx);
   }
 
   /** Beim Ziehen: Ebene einmal bauen, dann nur Ebene plus gezogene Gruppe (spiel.md, 4.3). */

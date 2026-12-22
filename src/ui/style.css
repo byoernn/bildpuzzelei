@@ -126,6 +126,8 @@ legend { font-weight: 700; padding: 0 4px; }
 /* Tisch */
 .tisch { position: fixed; inset: 0; background: var(--tisch, var(--table)); overflow: hidden; user-select: none; -webkit-user-select: none; }
 .tisch-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.tisch-canvas:focus { outline: none; }
+.tisch-canvas:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
 .leiste { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 120px); }
 .tisch:not(.hoch) .leiste { max-width: calc(100% - 92px - 130px); }
 .leiste button { min-height: 40px; min-width: 40px; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(20,22,25,.72); color: #f1ede7; cursor: pointer; font-size: 15px; }

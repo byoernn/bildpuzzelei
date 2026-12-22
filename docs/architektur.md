@@ -252,6 +252,9 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
 | Tipp | Hilfe, die ein loses Teil und seinen Platz im Rahmen kurz leuchten lässt |
+| Wahl | Die Gruppe, die man mit der Tastatur gewählt hat; sie hat einen gestrichelten Umriss |
+| Zweiter Schatten | Weicher, versetzter Schatten unter einer angehobenen Gruppe; zusätzlich zum vorgerenderten Schatten jedes Teils |
+| Ton | Kurzes Geräusch, das das Spiel mit Web Audio selbst erzeugt; abschaltbar |
 | Erfolg | Ziel wie „Löse ein Puzzle mit 100 Teilen“; die TrueGames-App zeigt es über `truegames.progress` an |
 | Herkunft (Origin) | Schema, Host und Port einer Adresse; der Browser trennt Speicher und Service Worker nach Herkunft |
 | Vorab-Liste | Dateien, die der Service Worker beim ersten Start in den Cache legt |

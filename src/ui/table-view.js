@@ -25,7 +25,8 @@ export class TableView {
     this.ms = o.ms || 0;
     root.innerHTML = `
       <div class="tisch">
-        <canvas class="tisch-canvas" aria-label="${t('app.title')}"></canvas>
+        <canvas class="tisch-canvas" tabindex="0" aria-label="${t('app.title')}" aria-describedby="kb-hilfe"></canvas>
+        <p class="live" id="kb-hilfe">${t('tisch.kb.help')}</p>
         <button class="hud" type="button" aria-label="${t('tisch.hud')}"></button>
         <div class="leiste" role="toolbar">
           <button type="button" data-act="menu" aria-label="${t('tisch.menu')}">☰</button>
@@ -45,7 +46,7 @@ export class TableView {
     this.root = root.firstElementChild;
     this.canvas = this.root.querySelector('.tisch-canvas');
     this.hud = this.root.querySelector('.hud');
-    this.live = this.root.querySelector('.live');
+    this.live = this.root.querySelector('.live[aria-live]');
     this.dr = new Drawer(this.canvas);
     this.dr.setPuzzle(o);
     this.dr.setBackground(settings.get().bg || 'filz');
@@ -160,6 +161,8 @@ export class TableView {
       if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !this.paused && !this.finished
         && !e.target.closest?.('input, textarea, select, .ueberlage')) this.showHint();
     });
+    add(this.canvas, 'keydown', (e) => this.key(e));
+    add(this.canvas, 'blur', () => { if (!this.root.contains(document.activeElement)) this.kbDrop(); });
     add(document, 'visibilitychange', () => { if (document.hidden) this.o.onSave(); this.lastTick = performance.now(); });
     add(this.hud, 'click', () => { this.hudHidden = !this.hudHidden; settings.set({ hudHidden: this.hudHidden }); this.updateHud(); });
     this.root.querySelector('.leiste').addEventListener('click', (e) => {
@@ -185,6 +188,7 @@ export class TableView {
   down(e) {
     unlock(); // Ton erst nach einer Geste erlaubt
     this.anim = null; // Finger auf dem Tisch beendet ein Schwenken des Tipps
+    if (this.dr.sel >= 0) { this.kbDrop(); this.select(-1, false); } // Zeiger beendet die Auswahl mit der Tastatur
     this.canvas.setPointerCapture?.(e.pointerId);
     const [x, y] = this.pos(e);
     this.pointers.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now() });
@@ -365,6 +369,7 @@ export class TableView {
 
   afterDrop(g) {
     const r = this.table.drop(g, this.dr.view.zoom);
+    this.lastDrop = r;
     if (r.snapped || r.framed) {
       this.dr.flash.set(r.group, performance.now() + 200);
       // Tiefer Ton, wenn das Teil danach fest im Rahmen liegt (auch über einen Nachbarn)
@@ -385,6 +390,7 @@ export class TableView {
     const [g] = T.members.keys();
     const x0 = T.gx[g], y0 = T.gy[g];
     T.rot[g] = 0;
+    this.dr.sel = -1; this.dr.lift = null;
     const t0 = performance.now(), dur = reduceMotion() || T.locked[g] ? 0 : 400;
     this.finished = true;
     const step = () => {
@@ -457,6 +463,127 @@ export class TableView {
     this.live.textContent = t('tisch.hint.place', { r, c });
     this.o.onHint?.();
     this.dirty = true;
+  }
+
+  // ---------- Tastatur (spiel.md, 6.4) ----------
+
+  /** Lose Gruppen in Lesereihenfolge: Zeilen von oben nach unten, darin von links nach rechts. */
+  kbGroups() {
+    const T = this.table, d = this.d();
+    return T.order.filter((g) => !T.locked[g]).map((g) => ({ g, c: this.groupCenter(g) }))
+      .sort((a, b) => Math.round(a.c[1] / d) - Math.round(b.c[1] / d) || a.c[0] - b.c[0]).map((x) => x.g);
+  }
+
+  groupCenter(g) {
+    const T = this.table, m = T.members.get(g);
+    let x = 0, y = 0;
+    for (const p of m) { const [a, b] = T.toTable(g, T.cx[p], T.cy[p]); x += a; y += b; }
+    return [x / m.length, y / m.length];
+  }
+
+  /** Wählt Gruppe g (-1: keine) und sagt sie an. */
+  select(g, announce = true) {
+    this.dr.sel = g;
+    this.dirty = true;
+    if (g < 0 || !announce) return;
+    const list = this.kbGroups(), n = this.table.members.get(g).length;
+    this.live.textContent = t(n === 1 ? 'tisch.kb.sel1' : 'tisch.kb.sel', { i: list.indexOf(g) + 1, k: list.length, n });
+    this.showGroup(g);
+  }
+
+  /** Schwenkt, wenn die Gruppe nicht ganz sichtbar ist. */
+  showGroup(g) {
+    const dr = this.dr, a = dr.area, top = dr.topInset || 0, v = dr.view;
+    const [x, y] = this.groupCenter(g), m = this.d();
+    const [vx0, vy0] = dr.toTable(0, top), [vx1, vy1] = dr.toTable(a.w, a.h);
+    if (x - m > vx0 && y - m > vy0 && x + m < vx1 && y + m < vy1) return;
+    const to = { zoom: v.zoom, x: x - a.w / 2 / v.zoom, y: y - (top + (a.h - top) / 2) / v.zoom };
+    if (reduceMotion()) Object.assign(v, to);
+    else this.anim = { from: { ...v }, to, t0: performance.now(), dur: 250 };
+    this.clampView?.();
+  }
+
+  /** Hebt die gewählte Gruppe an (für Pfeiltasten). */
+  kbLift() {
+    const g = this.dr.sel;
+    if (g < 0 || this.dr.lift?.g === g) return;
+    const [cx, cy] = this.groupCenter(g);
+    this.table.toTop(g);
+    this.dr.hint = null;
+    this.dr.lift = { g, cx, cy };
+    play('lift');
+  }
+
+  /** Legt eine angehobene Gruppe ab. Gibt die Gruppe danach zurück (nach Einrasten evtl. eine andere). */
+  kbDrop() {
+    const L = this.dr.lift;
+    if (!L || this.mode === 'drag') return this.dr.sel;
+    this.dr.lift = null;
+    this.afterDrop(L.g);
+    const g = this.lastDrop?.group ?? L.g;
+    return this.table.locked[g] || !this.table.members.has(g) ? -1 : g;
+  }
+
+  key(e) {
+    if (this.paused || this.finished || this.mode === 'drag' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const T = this.table, dr = this.dr, k = e.key;
+    let g = dr.sel >= 0 && T.members.has(dr.sel) && !T.locked[dr.sel] ? dr.sel : -1;
+    if (k === 'Tab') {
+      const cur = this.kbDrop();
+      const list = this.kbGroups();
+      const i = list.indexOf(cur >= 0 ? cur : g);
+      const j = i < 0 ? (e.shiftKey ? list.length - 1 : 0) : i + (e.shiftKey ? -1 : 1);
+      // Am Ende der Liste: Tab verlässt den Tisch wie gewohnt (keine Falle)
+      if (j < 0 || j >= list.length) { this.select(-1); return; }
+      e.preventDefault();
+      this.select(list[j]);
+    } else if (k.startsWith('Arrow')) {
+      e.preventDefault();
+      const s = (e.shiftKey ? 4 : 24) / dr.view.zoom;
+      const dx = k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, dy = k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0;
+      if (g < 0) { dr.view.x += dx; dr.view.y += dy; this.clampView(); this.dirty = true; return; }
+      this.kbLift();
+      T.move(g, dx, dy);
+      dr.lift.cx += dx; dr.lift.cy += dy;
+      this.showGroup(g);
+      this.dirty = true;
+    } else if (k === 'Enter' && g >= 0) {
+      e.preventDefault();
+      const was = dr.lift?.g === g;
+      const after = was ? this.kbDrop() : g;
+      if (!was) this.live.textContent = t('tisch.kb.move');
+      this.select(after, false);
+    } else if ((k === 'r' || k === 'R') && g >= 0 && T.drehen) {
+      e.preventDefault();
+      const [cx, cy] = this.groupCenter(g);
+      if (!T.rotate(g, cx, cy)) return;
+      if (!reduceMotion()) dr.spin.set(g, { px: cx, py: cy, t0: performance.now() });
+      play('turn');
+      if (dr.lift?.g !== g) { T.toTop(g); this.afterDrop(g); this.select(this.kbAfter(g), false); }
+      this.dirty = true;
+    } else if (k === ' ') {
+      e.preventDefault();
+      this.kbDrop();
+      const p = dr.trayItems()[0] ?? T.tray[0];
+      if (p === undefined) { this.live.textContent = t('tisch.kb.empty'); return; }
+      const a = dr.area, top = dr.topInset || 0;
+      const [x, y] = dr.toTable(a.w / 2, (top + a.h) / 2);
+      T.takeFromTray(p, x, y);
+      this.select(T.group[p], false);
+      this.kbLift();
+      this.live.textContent = t('tisch.kb.taken', { k: T.tray.length });
+      this.dirty = true;
+      this.o.onSave();
+    } else if (k === 'Escape' && g >= 0) {
+      e.preventDefault();
+      this.kbDrop();
+      this.select(-1, false);
+    }
+  }
+
+  kbAfter(g) {
+    const r = this.lastDrop?.group ?? g;
+    return this.table.locked[r] || !this.table.members.has(r) ? -1 : r;
   }
 
   setFilter(f) {
