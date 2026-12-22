@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { diagRoute } from '../worker/index.js';
+import worker from '../worker/index.js';
+
+const diagRoute = (req, env) => worker.fetch(req, env);
 
 const post = (body, headers = { 'content-type': 'application/json' }) =>
   new Request('https://bildpuzzelei.byoernn.workers.dev/api/v1/diag', { method: 'POST', headers, body });
@@ -14,6 +16,9 @@ test('Diagnose: leitet an DIAG weiter und setzt service selbst', async () => {
   assert.equal(calls[0][1].service, 'bildpuzzelei');
   assert.match(calls[0][1].ipKey, /^[0-9a-f]{32}$/);
   assert.ok(!JSON.stringify(calls).includes('203.0.113.7'), 'IP-Adresse geht nicht weiter');
+  // Mit Secret TG_SALT ändert sich der Hash
+  await diagRoute(post('{}', { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' }), { ...env, TG_SALT: 'geheim' });
+  assert.notEqual(calls[1][1].ipKey, calls[0][1].ipKey);
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 

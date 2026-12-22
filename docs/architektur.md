@@ -62,8 +62,8 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
 | Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
 | Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage, Band der Diagnose (`diag.js`) | Seite |
-| Kern (Kopie) | `src/vendor/truegames-core/` | `createDiag()` und Schwärzung aus truegames-core; nur durch `tools/vendor-core.mjs` geändert | Seite |
-| Worker | `worker/index.js` | Route `POST /api/v1/diag`, weiter an `truegames-diag`; alles andere liefert Cloudflare als statische Datei | Cloudflare |
+| Kern (Kopie) | `src/vendor/truegames-core/`, `worker/vendor/truegames-core/` | `createDiag()` und Schwärzung (Seite), `handleDiag()` (Worker) aus truegames-core 0.7.2; nur durch `tools/vendor-core.mjs` geändert | Seite, Cloudflare |
+| Worker | `worker/index.js` | Route `POST /api/v1/diag` mit `handleDiag()` aus dem Kern, weiter an `truegames-diag`; alles andere liefert Cloudflare als statische Datei | Cloudflare |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
 | Seiten-Bau | `tools/build-site.mjs` | Stellt `index.html`, `src/`, `public/`, `lab/`, `sw.js` und `_headers` in `_site` zusammen | Workers Builds, GitHub Actions |
@@ -114,7 +114,8 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 
 - Cloudflare Worker `bildpuzzelei` mit statischen Dateien (Workers Static Assets, Free-Plan), Adresse `https://bildpuzzelei.byoernn.workers.dev/`.
 - Server-Code gibt es nur für die Diagnose (B17): `worker/index.js` beantwortet `POST /api/v1/diag`. Nur Pfade unter `/api/` laufen durch den Worker (`run_worker_first`). Alle anderen Anfragen beantwortet Cloudflare direkt aus `_site`, mit den Headern aus `_headers`.
-- Die Route prüft Typ (`application/json`) und Größe (höchstens 64 KB). Sie setzt `service.name` selbst auf `bildpuzzelei` und leitet per Service Binding `DIAG` an den Worker `truegames-diag` weiter (Entrypoint `DiagService`). Für die Begrenzung bekommt der Collector nur einen Hash aus Salz, Tag und IP-Adresse, nie die IP-Adresse selbst. Vorbild ist `diagRoute` in `truegames-core/src/server/worker.js`.
+- Die Route ist `handleDiag()` aus dem Kern (ab 0.6.1). Sie prüft Typ (`application/json`) und Größe (höchstens 64 KB). Sie setzt `service.name` selbst auf `bildpuzzelei` und leitet per Service Binding `DIAG` an den Worker `truegames-diag` weiter (Entrypoint `DiagService`).
+- Für die Begrenzung bekommt der Collector nur einen Hash aus Salz, Tag und IP-Adresse, nie die IP-Adresse selbst. Das Salz ist das Secret `TG_SALT`. Es liegt nur in Cloudflare und setzt nur der Inhaber. Ohne Secret nutzt der Kern ein festes Salz; dann ließe sich der Hash einer IPv4-Adresse durchprobieren.
 - Ohne Binding antwortet die Route `404 diag_disabled`. Das Spiel sendet dann nicht mehr und bietet nur die Datei an.
 - Grund: Jedes Spiel braucht eine eigene Herkunft (Origin). Unter `byoernn.github.io` teilen sich alle Spiele `localStorage`, IndexedDB und den Service-Worker-Bereich. Dann überschreiben sie sich gegenseitig `truegames.progress`. Der Katalog verlangt darum eine eigene Subdomain je Spiel (`truegames-catalog`, README, Kapitel 7.6). Entscheidung des Inhabers vom 22.12.2026.
 - `wrangler.toml` beschreibt den Worker. Der Build-Befehl `node tools/build-site.mjs` stellt `_site` zusammen. Workers Builds verbindet das Repo mit Cloudflare und veröffentlicht bei jedem Push auf `main`. Die Verbindung richtet der Inhaber ein.
@@ -187,7 +188,7 @@ Siehe [spiel.md](spiel.md), Kapitel 6.
 | B13 | 22.12.2026 | Drehen nur per Tippen | Einfach; Entscheidung des Inhabers | Drehen mit zwei Fingern |
 | B14 | 22.12.2026 | Kamera über die Dateiauswahl des Systems | Keine Kamera-Berechtigung im Spiel nötig | `getUserMedia` |
 | B15 | 22.12.2026 | Hosting auf GitHub Pages. Abgelöst durch B16 | Das Spiel braucht keinen Server; Cloudflare nur für Spiele mit Server. Entscheidung des Inhabers | Cloudflare Workers mit statischen Assets |
-| B17 | 22.12.2026 | Gemeinsame Diagnose aus truegames-core 0.6.0; Worker-Route `/api/v1/diag` mit Service Binding an `truegames-diag`; Client als Kopie in `src/vendor/` | Gleicher Baustein in allen Spielen; Kopie statt npm-Paket, damit Workers Builds ohne Zugriff auf GitHub baut. Freigabe des Inhabers | Eigene Diagnose; Kern als npm-Abhängigkeit |
+| B17 | 22.12.2026 | Gemeinsame Diagnose aus truegames-core 0.6.0; Worker-Route `/api/v1/diag` mit Service Binding an `truegames-diag`; Kern als Kopie in `src/vendor/` und `worker/vendor/`, Route mit `handleDiag()` | Gleicher Baustein in allen Spielen; Kopie statt npm-Paket, damit Workers Builds ohne Zugriff auf GitHub baut. Freigabe des Inhabers | Eigene Diagnose; Kern als npm-Abhängigkeit |
 | B16 | 22.12.2026 | Hosting als Cloudflare Worker mit statischen Dateien, `bildpuzzelei.byoernn.workers.dev` | Eigene Herkunft je Spiel: Unter `byoernn.github.io` überschreiben sich die Spiele `truegames.progress`. Der Katalog verlangt eine eigene Subdomain. Entscheidung des Inhabers für alle Spiele | GitHub Pages mit eigener Domain (keine Domain vorhanden) |
 
 ## 10. Qualitätsanforderungen
