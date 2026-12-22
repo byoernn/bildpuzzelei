@@ -1,0 +1,232 @@
+# Bildpuzzelei – Architektur
+
+Stand: 22.12.2026 · Status: abgenommen (M0) · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+
+Bildpuzzelei ist ein reines Web-Spiel ohne Server-Logik. Es nutzt den TrueGames CoreService in Version 1 nicht. Regeln, Generator, Bildschirme und Daten stehen in [spiel.md](spiel.md).
+
+## 1. Einführung und Ziele
+
+Bildpuzzelei zerschneidet ein beliebiges Bild in Puzzleteile. Das Bild bleibt auf dem Gerät. Das Spiel läuft offline als PWA, im Browser und in der TrueGames-App.
+
+| Priorität | Ziel |
+| --- | --- |
+| 1 | Datenschutz: Bilder verlassen das Gerät nie, kein Tracking, keine Fremd-Hosts |
+| 2 | Teile passen immer exakt; gleicher Startwert ergibt auf jedem Gerät dieselben Teile |
+| 3 | Flüssig auf gängigen Handys: 500 Teile mit 60 fps; auf schwachen Handys mindestens 30 fps |
+| 4 | Gute Touch-Bedienung in jeder Ausrichtung |
+| 5 | Deutsch und Englisch ab Version 1 |
+
+Beteiligte: der Inhaber (Entscheidungen, Startmotive, Freigaben), Spielende ab 13, die TrueGames-App als ein Weg zum Spiel.
+
+## 2. Randbedingungen
+
+- Web-Spiel ohne Framework-Zwang. Vorschlag: reines JavaScript mit ES-Modulen, gebündelt mit Vite oder esbuild, wie in `truegames-core`.
+- Keine Laufzeit-Abhängigkeit von fremden Hosts. Schriften liegen als WOFF2 im Spiel.
+- Hosting wie `byoernn/wichtel-app`: Cloudflare Workers mit statischen Assets, Free-Plan, eigener Worker, eigene Subdomain `bildpuzzelei.byoernn.workers.dev` .
+- Content-Security-Policy: `default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'`.
+- Ein Repo pro Spiel, privat angelegt. Der Inhaber schaltet es öffentlich.
+- Committen, pushen und Cloudflare ändern nur auf ausdrückliche Anweisung des Inhabers.
+- Kuratierungsregeln aus `truegames-catalog/CONTRIBUTING.md`.
+- Bibliotheken dürfen ins Spiel, wenn ihre Lizenz frei und nachgiebig ist: MIT, ISC, BSD oder Apache 2.0. Das Spiel liefert sie selbst aus, nie von einem CDN. Der Bildschirm Info nennt jede Bibliothek mit Lizenztext. Version 1 braucht voraussichtlich keine.
+
+## 3. Kontextabgrenzung
+
+| Nachbar | Schnittstelle |
+| --- | --- |
+| Browser oder Android-WebView | Dateiauswahl, Kamera über `<input type="file">`, IndexedDB, Service Worker |
+| TrueGames-App (`truegames-android`) | Zeigt das Spiel in der WebView, liest `truegames.progress`. Muss die Dateiauswahl unterstützen (spiel.md, 2.4) |
+| `truegames-catalog` | Katalog-Eintrag, Format `truegames.progress` v1 |
+| `truegames-core` | Keine in Version 1. Später möglich: gemeinsames Puzzeln |
+| Quellen der Startmotive | Nur beim Bau. Die Motive liegen im Repo |
+
+Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
+
+## 4. Lösungsstrategie
+
+- Ein reiner Generator (`src/cut`) erzeugt aus Bildgröße, Muster, Teilezahl, Zusätzen und Startwert ein Kantennetz. Jede Kante bekommt ihr Profil genau einmal. Darum passen Nachbarn immer.
+- Der Generator rechnet deterministisch: eigener PRNG, getrennte Ströme, nur exakt gerundete Rechenarten.
+- Ein Web Worker schneidet jedes Teil einmal in eine `ImageBitmap`. Danach bewegt das Spiel nur noch Bilder.
+- Eine reine Tisch-Logik (`src/table`) verwaltet Gruppen als gemeinsame Transformation. Einrasten heißt: zwei benachbarte Gruppen haben fast dieselbe Transformation.
+- Das Spiel speichert nur Parameter und Stand, nie die Teile. Beim Fortsetzen schneidet es neu.
+- Canvas 2D mit vorgerenderten Teilen, Zeichnen nur bei Änderung, Hintergrund-Ebene beim Ziehen.
+
+## 5. Bausteinsicht
+
+| Baustein | Ordner | Aufgabe | Läuft in |
+| --- | --- | --- | --- |
+| Generator | `src/cut/` | PRNG, Ströme, Prüfung, Rand, Kantennetz | Worker, Node |
+| Muster-Module | `src/cut/patterns/` | Raster oder Saatpunkte, Knoten, Kanten, Profile je Muster; Version 1 nur `klassisch.js` | Worker, Node |
+| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung | Seite, Node |
+| Schneider | `src/render/cutter.js` | Teile als `ImageBitmap` und Alpha-Masken | Worker |
+| Zeichner | `src/render/draw.js` | Tisch zeichnen, Ebenen, Trefferprüfung | Seite |
+| Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
+| Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
+| Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage | Seite |
+| Texte | `src/i18n/` | `de.json`, `en.json` | Seite |
+| Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
+| Worker-Einstieg | `src/worker.js` | Liefert statische Dateien mit Sicherheits-Headern | Cloudflare |
+
+Schnittstelle des Generators:
+
+```js
+cut({ w, h, pattern, n, extras, seed, gen = 1 }) // → Netz (spiel.md, 3.1)
+pieceOutline(net, i)                            // → Liste von Bézier-Segmenten
+```
+
+Schnittstelle der Tisch-Logik:
+
+```js
+createTable(net, state?)     // → Tisch
+drop(table, groupId, x, y)   // → { snapped: [groupId], done }
+rotate(table, groupId, px, py)
+serialize(table)             // → Stand (spiel.md, 7.2)
+```
+
+## 6. Laufzeitsicht
+
+### 6.1 Neues Puzzle
+
+1. Die Person wählt ein Bild. Der Worker lädt, dreht, verkleinert und kodiert es (spiel.md, 2.2). Die Seite speichert es in IndexedDB.
+2. Die Person wählt Teilezahl, Muster und Zusätze. Die Seite ruft `cut` mit einem neuen Startwert und zeigt die Schnitte als Linien über dem Bild.
+3. „Würfeln“ zieht einen neuen Startwert und wiederholt Schritt 2.
+4. „Los“: Die Seite schickt Bild und Netz an den Worker. Der Worker schneidet die Teile und schickt sie in Paketen zurück.
+5. Die Seite legt den Tisch an, legt die Teile in die Ablage und speichert das Puzzle.
+
+### 6.2 Ziehen und Einrasten
+
+1. `pointerdown` auf einem Teil: Trefferprüfung über die Alpha-Masken. Die Gruppe kommt nach oben. Der Zeichner baut die Hintergrund-Ebene.
+2. `pointermove`: Die Gruppe folgt dem Finger. Jeder Frame zeichnet Ebene plus Gruppe.
+3. `pointerup`: `drop` prüft die Nachbarn und den Rahmen. Bei Erfolg verschmelzen die Gruppen. Rückmeldung mit Licht, Vibration und Ton.
+4. 500 ms später speichert die Seite den Stand.
+
+### 6.3 Fortsetzen
+
+1. Die Seite lädt das Puzzle aus IndexedDB.
+2. Sie ruft `cut` mit den gespeicherten Parametern und `gen`.
+3. Der Worker schneidet die Teile neu.
+4. Die Tisch-Logik lädt den Stand. Das Spiel zeigt die gespeicherte Ansicht.
+
+## 7. Verteilungssicht
+
+- Worker `bildpuzzelei` unter `bildpuzzelei.byoernn.workers.dev`, nur statische Assets. Kein Durable Object, keine D1, kein KV.
+- Der Worker setzt die Header: CSP (Kapitel 2), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), geolocation=(), microphone=()`. Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
+- Deploy über Cloudflare Workers Builds. Achtung: nur auf ausdrückliche Anweisung des Inhabers.
+- Der Service Worker cacht alle Assets und Startmotive beim ersten Start. Neue Versionen lädt er im Hintergrund und aktiviert sie beim nächsten Start.
+
+## 8. Querschnittliche Konzepte
+
+### 8.1 Datenschutz
+
+- Das Spiel sendet nie Bilddaten. Es gibt keine Anfrage außer an den eigenen Host für die Assets.
+- Das Neu-Kodieren entfernt EXIF-Daten mit GPS-Ort, Gerät und Zeit.
+- Keine Cookies, keine Analytics.
+- Der Datenschutzhinweis unter Info sagt: Bilder und Puzzle liegen nur in diesem Browser. „Daten löschen“ entfernt alles.
+
+### 8.2 Ab 13
+
+- Kein Austausch zwischen Personen, also kein Risiko durch fremde Inhalte.
+- Eigene Bilder sieht nur die Person selbst.
+- Startmotive sind USK 0.
+
+### 8.3 Sprachen
+
+Alle Texte stehen in `de.json` und `en.json`. Die Sprache folgt dem Browser und ist unter Info wählbar. Titel der Startmotive stehen in `quellen.json` in beiden Sprachen.
+
+### 8.4 Offline
+
+Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotive, eigene Bilder, Speichern.
+
+### 8.5 Fehler
+
+- Bild nicht lesbar: Hinweis mit Grund („Format nicht unterstützt“, „Bild zu klein“).
+- Speicher voll (`QuotaExceededError`): Hinweis, „Meine Bilder“ öffnen.
+- Worker-Fehler beim Schneiden: neuer Versuch auf der Seite, in Paketen.
+
+### 8.6 Barrierefreiheit und Touch
+
+Siehe [spiel.md](spiel.md), Kapitel 6.
+
+## 9. Architekturentscheidungen
+
+| Nr. | Datum | Entscheidung | Begründung | Verworfen |
+| --- | --- | --- | --- | --- |
+| B1 | 22.12.2026 | Kein Online-Teil in Version 1 | Bilder bleiben auf dem Gerät; gemeinsames Puzzeln bräuchte Upload und mehr Datenschutz | Kern mit Plugin |
+| B2 | 22.12.2026 | Kantennetz, jede Kante bekommt ihr Profil einmal | Nachbarn passen immer exakt | Teile einzeln aus Schablonen |
+| B3 | 22.12.2026 | Canvas 2D mit vorgerenderten Teilen | Schnell genug für 1000 Teile, einfach | SVG (zu langsam bei vielen beschnittenen Bildern), WebGL (mehr Aufwand, Kontextverlust auf schwachen Geräten) |
+| B4 | 22.12.2026 | Nur Parameter speichern, Teile neu schneiden | Klein, schnell gespeichert, kein Bildmüll | Teile als Bilder speichern |
+| B5 | 22.12.2026 | Deterministischer Generator ohne transzendente Funktionen | Gleiche Teile auf jedem Gerät, Voraussetzung für spätere geteilte Puzzle | `Math.random`, `Math.sin` |
+| B6 | 22.12.2026 | Gruppe = gemeinsame Transformation, Einrasten = gleiche Transformation | Einfache und robuste Einrast-Prüfung | Prüfung je Teilpaar mit Kantenabstand |
+| B7 | 22.12.2026 | Startmotive nur eigene Fotos, CC0 oder Public Domain mit Quellenliste | Saubere Lizenz | Unsplash, Pexels, Pixabay |
+| B8 | 22.12.2026 | Bildauswahl in der App über Photo Picker und `TakePicture` | Keine Berechtigung nötig, Datensicherheit bleibt gleich | `READ_MEDIA_IMAGES`, eigene Galerie |
+| B9 | 22.12.2026 | Die schwere Vorlage heißt „Knifflig“ | Ein Wort, eine Bedeutung; Entscheidung des Inhabers | „Schwer“ |
+| B10 | 22.12.2026 | Version 1 hat nur das Muster Klassisch; weitere Muster als Module | Erst ein Muster richtig, dann erweitern; Entscheidung des Inhabers | Vier Muster in Version 1 |
+| B11 | 22.12.2026 | Jedes neue Puzzle zieht einen zufälligen Startwert | Dasselbe Bild wird jedes Mal anders geschnitten; Entscheidung des Inhabers | Startwert aus dem Bild |
+| B12 | 22.12.2026 | Teilezahlen wie gekaufte Puzzle: 12, 24, 49, 100, 200, 300, 500, 1000 | Vertraute Größen; Entscheidung des Inhabers | Stufen mit Namen |
+| B13 | 22.12.2026 | Drehen nur per Tippen | Einfach; Entscheidung des Inhabers | Drehen mit zwei Fingern |
+| B14 | 22.12.2026 | Kamera über die Dateiauswahl des Systems | Keine Kamera-Berechtigung im Spiel nötig | `getUserMedia` |
+
+## 10. Qualitätsanforderungen
+
+| Szenario | Erwartung | Prüfung |
+| --- | --- | --- |
+| Gleicher Startwert auf Android-Chrome und iPhone-Safari | Gleiche Prüfsumme des Netzes | Determinismus-Test (spiel.md, 10) |
+| Zweimal „Neues Puzzle“ mit demselben Bild | Verschiedene Schnitte | E2E |
+| 500 Teile auf einem gängigen Gerät (spiel.md, 4.4) | Schneiden unter 2 s, Ziehen 60 fps | Messseite im Labor |
+| 500 Teile auf einem schwachen Gerät | Schneiden unter 5 s, Ziehen ≥ 30 fps | Messseite im Labor |
+| Foto mit 48 Megapixeln aus der Kamera | Kein Absturz, Bild verkleinert auf 2048 px | E2E mit Testbild |
+| Spiel ohne Netz nach erstem Besuch | Start und neues Puzzle mit Startmotiv | E2E offline |
+| Netzwerk beim Puzzeln mit eigenem Bild | Keine Anfrage mit Bilddaten, keine fremden Hosts | Playwright-Netzwerkprüfung |
+| 1000 Zufalls-Startwerte je Muster | Keine Selbstüberschneidung, keine Lücke | Generator-Tests |
+
+Alle Tests: [spiel.md](spiel.md), Kapitel 10.
+
+## 11. Risiken und technische Schulden
+
+| Risiko | Gegenmaßnahme |
+| --- | --- |
+| Die TrueGames-App kann keine Datei wählen | Änderung in `truegames-android` (spiel.md, 2.4); bis dahin Hinweis im Spiel, Startmotive gehen immer |
+| Sehr große Fotos sprengen den Speicher beim Dekodieren | `createImageBitmap` mit `resizeWidth` im Worker; Fallback über `<img>` mit Verkleinern in Stufen |
+| HEIC lässt sich nicht dekodieren | Hinweis an die Person; iOS wandelt bei der Auswahl meist selbst in JPEG |
+| Nasen schneiden sich bei Voronoi und Waben | Prüfung und Wiederholung (spiel.md, 3.7), Tests mit 1000 Startwerten |
+| Unterschiede zwischen JavaScript-Engines im Generator | Nur exakt gerundete Rechenarten; Prüfsummen-Test in Chromium und WebKit |
+| Browser löscht IndexedDB bei Platzmangel | `navigator.storage.persist()`; Hinweis unter Info |
+| Zu viele Teile auf kleinem Bildschirm | Untergrenze 40 px im Bild, Zoom beim Anheben, Warnung ab 700 Teilen auf schwachen Geräten |
+| Lizenz eines Startmotivs falsch | Quellenliste mit Abrufdatum, Test auf erlaubte Lizenzen, im Zweifel eigenes Foto |
+
+## 12. Glossar
+
+Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
+
+| Begriff | Bedeutung |
+| --- | --- |
+| Bild | Die Grafik, aus der ein Puzzle entsteht: Startmotiv oder eigenes Bild |
+| Startmotiv | Ein mitgeliefertes Bild mit Eintrag in der Quellenliste |
+| Eigenes Bild | Ein Bild aus Galerie, Kamera oder Zwischenablage, nur auf dem Gerät |
+| Puzzle | Bild, Ausschnitt, Muster, Teilezahl, Zusätze, Startwert und Stand zusammen |
+| Teil | Eine Fläche des Kantennetzes mit ihrem Stück des Bildes |
+| Ausschnitt | Rechteck im Bild, das zum Puzzle wird; Standard ist das ganze Bild |
+| Teilezahl | Zahl der Teile; die echte Zahl kann von der gewählten leicht abweichen. Auswahl: 12, 24, 49, 100, 200, 300, 500, 1000 oder eigene Zahl |
+| Teile am Platz | Teile, die im Rahmen fest liegen |
+| Muster-Modul | Modul in `src/cut/patterns/`, das ein Muster erzeugt |
+| Kantennetz | Knoten, Kanten und Teile, die der Generator erzeugt |
+| Knoten | Punkt, an dem sich Kanten treffen |
+| Kante | Verbindung zweier Knoten; trennt zwei Teile oder ein Teil vom Rand |
+| Profil | Form einer Kante als Bézier-Segmente in Kantenkoordinaten |
+| Nase | Ausbuchtung eines Profils; das Gegenstück im Nachbarteil ist das Loch |
+| Loch | Einbuchtung, in die die Nase des Nachbarteils passt |
+| Muster | Art des Schnitts. Version 1: Klassisch. Später: Wellig, Unregelmäßig, Waben |
+| Zusatz | Option, die das Puzzle schwerer macht: Drehen, Rand verborgen, Gleichförmig |
+| Knifflig | Vorlage: Klassisch mit allen drei Zusätzen |
+| Generator | Reines Modul, das aus Parametern das Kantennetz erzeugt |
+| Generator-Version (`gen`) | Nummer, die sich bei jeder Änderung der Schnitte erhöht |
+| Startwert | Zahl, aus der aller Zufall eines Puzzles folgt |
+| Strom | Folge von Zufallszahlen für einen Zweck, aus Startwert und Name |
+| Gruppe | Verbundene Teile mit gemeinsamer Transformation |
+| Transformation | Drehung und Verschiebung einer Gruppe auf dem Tisch |
+| Einrasten | Zwei Gruppen verschmelzen, weil sie benachbart sind und fast dieselbe Transformation haben |
+| Tisch | Die Fläche, auf der man puzzelt |
+| Rahmen | Umriss der Puzzlefläche auf dem Tisch; Ziel für Gruppen ohne Drehung |
+| Ablage | Leiste mit losen Teilen, filterbar nach Rand und Innen |
+| Randteil | Teil mit mindestens einer Kante am Rand |
+| Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
+| Labor | Entwicklungsseite zum Ansehen der Schnitte |
