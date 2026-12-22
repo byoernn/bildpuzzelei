@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "lab": "node tools/serve.mjs",
-    "e2e": "node test/e2e/play.mjs && node test/e2e/bild.mjs && node test/e2e/offline.mjs && node test/e2e/tipp.mjs && node test/e2e/ton.mjs && node test/e2e/tastatur.mjs"
+    "e2e": "node test/e2e/play.mjs && node test/e2e/bild.mjs && node test/e2e/offline.mjs && node test/e2e/tipp.mjs && node test/e2e/ton.mjs && node test/e2e/tastatur.mjs && node test/e2e/bereich.mjs"
   },
   "engines": { "node": ">=20" }
 }

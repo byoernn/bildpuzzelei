@@ -23,6 +23,7 @@ export class Drawer {
     this.view = { x: 0, y: 0, zoom: 1 };
     this.trayScroll = 0;
     this.trayFilter = 'alle';
+    this.fokus = null;        // { g, k, mask, rect }: gewählter Bereich (spiel.md, 6.5b)
     this.ghost = false;       // Bild im Rahmen
     this.flash = new Map();   // Gruppe → Ende des Aufleuchtens
     this.spin = new Map();    // Gruppe → { px, py, t0 }: Drehanimation 120 ms (spiel.md, 6.3)
@@ -87,9 +88,9 @@ export class Drawer {
   // ---------- Ablage ----------
 
   trayItems() {
-    const T = this.table, f = this.trayFilter;
-    if (f === 'alle') return T.tray;
-    return T.tray.filter((p) => this.net.pieces[p].border === (f === 'rand'));
+    const T = this.table, f = this.trayFilter, m = this.fokus?.mask;
+    if (f === 'alle' && !m) return T.tray;
+    return T.tray.filter((p) => (!m || m[p]) && (f === 'alle' || this.net.pieces[p].border === (f === 'rand')));
   }
 
   trayLength() { return this.trayItems().length * CELL + 8; }
@@ -159,6 +160,7 @@ export class Drawer {
       ctx.drawImage(this.image, 0, 0, this.net.w, this.net.h);
       ctx.restore();
     } else for (const g of T.order) if (g !== skip) this.drawGroup(ctx, g);
+    if (!this.whole) this.drawFokus(ctx);
     this.drawTray(ctx);
     if (this.hint && !this.whole) this.drawHint(ctx);
   }
@@ -261,6 +263,25 @@ export class Drawer {
       ctx.strokeStyle = COLORS.frame;
       ctx.strokeRect(F.x, F.y, F.w, F.h);
     }
+  }
+
+  /** Bereich: Rest des Rahmens abdunkeln, Bereich umranden. Liegt über den Teilen, damit er sichtbar bleibt. */
+  drawFokus(ctx) {
+    const R = this.fokus?.rect;
+    if (!R) return;
+    const { dpr, view } = this, F = this.net.frame, z = view.zoom;
+    ctx.save();
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, -view.x * z * dpr, -view.y * z * dpr);
+    ctx.beginPath();
+    ctx.rect(F.x, F.y, F.w, F.h);
+    ctx.rect(R.x + R.w, R.y, -R.w, R.h); // Gegenläufig: Loch im Pfad
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fill('evenodd');
+    ctx.lineWidth = 2.5 / z;
+    ctx.setLineDash([10 / z, 6 / z]);
+    ctx.strokeStyle = COLORS.sel;
+    ctx.strokeRect(R.x, R.y, R.w, R.h);
+    ctx.restore();
   }
 
   groupTransform(ctx, g, lifted) {
@@ -390,9 +411,10 @@ export class Drawer {
 
   /** true, wenn g ein loses Einzelteil ist, das nicht zum Filter passt. Gruppen und Teile im Rahmen bleiben sichtbar. */
   filteredOut(g, members = this.table.members.get(g)) {
-    const f = this.trayFilter;
-    if (f === 'alle' || members.length !== 1 || this.table.locked[g]) return false;
-    return this.net.pieces[members[0]].border !== (f === 'rand');
+    const f = this.trayFilter, m = this.fokus?.mask;
+    if ((f === 'alle' && !m) || members.length !== 1 || this.table.locked[g]) return false;
+    const p = members[0];
+    return (m && !m[p]) || (f !== 'alle' && this.net.pieces[p].border !== (f === 'rand'));
   }
 
   drawTray(ctx) {

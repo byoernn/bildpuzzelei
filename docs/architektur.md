@@ -56,7 +56,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | --- | --- | --- | --- |
 | Generator | `src/cut/` | PRNG, Ströme, Prüfung, Rand, Kantennetz | Worker, Node |
 | Muster-Module | `src/cut/patterns/` | Raster oder Saatpunkte, Knoten, Kanten, Profile je Muster; Version 1 nur `klassisch.js` | Worker, Node |
-| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung, Auswahl für den Tipp (`hint.js`) | Seite, Node |
+| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung, Auswahl für den Tipp (`hint.js`), Bereiche (`region.js`) | Seite, Node |
 | Schneider | `src/render/cutter.js` | Teile als `ImageBitmap` und Alpha-Masken | Worker |
 | Zeichner | `src/render/draw.js` | Tisch zeichnen, Ebenen, Trefferprüfung | Seite |
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
@@ -253,6 +253,8 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
 | Tipp | Hilfe, die ein loses Teil und seinen Platz im Rahmen kurz leuchten lässt |
 | Wahl | Die Gruppe, die man mit der Tastatur gewählt hat; sie hat einen gestrichelten Umriss |
+| Sperre | Einstellung, mit der ein Finger die Ansicht nicht verschiebt; Schloss in der Leiste |
+| Bereich | Feld eines Rasters über dem Bild (2 × 2 bis 4 × 4); gewählt filtert er Ablage und Tipp |
 | Zweiter Schatten | Weicher, versetzter Schatten unter einer angehobenen Gruppe; zusätzlich zum vorgerenderten Schatten jedes Teils |
 | Ton | Kurzes Geräusch, das das Spiel mit Web Audio selbst erzeugt; abschaltbar |
 | Erfolg | Ziel wie „Löse ein Puzzle mit 100 Teilen“; die TrueGames-App zeigt es über `truegames.progress` an |

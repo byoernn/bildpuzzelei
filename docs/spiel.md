@@ -429,7 +429,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 | --- | --- |
 | Ein Finger auf Teil, ziehen | Gruppe anheben (Größe 105 %, Schatten) und ziehen; Loslassen legt ab und prüft Einrasten |
 | Tippen auf Teil | mit Zusatz Drehen: drehen. Sonst: Gruppe nach oben holen |
-| Ein Finger auf leerem Tisch | Tisch verschieben |
+| Ein Finger auf leerem Tisch oder auf festem Teil | Tisch verschieben; nicht bei Sperre oder gewähltem Bereich (6.5b) |
 | Zwei Finger | zoomen und verschieben |
 | Doppeltipp auf leeren Tisch | Zoom auf alles |
 | Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt. So schiebt das Ziehen aus der Ablage den Tisch nicht |
@@ -508,6 +508,28 @@ Die Wahl ist eine reine Funktion `hint(table, filter, focus)` in `src/table/`. S
 - Zeichnen: `Drawer.drawHint` zeichnet Umriss am Platz, Leuchten am Teil, Rahmen um das Feld in der Ablage und den Drehpfeil ↻. Das Leuchten pulsiert mit 1,2 Hz und blendet in den letzten 0,4 s aus.
 - Ein Finger auf dem Tisch beendet das Schwenken. Ziehen beendet das Leuchten.
 - E2E: `test/e2e/tipp.mjs`.
+
+### 6.5b Sperre und Bereich
+
+Rückmeldung des Inhabers vom 22.12.2026: Beim Ziehen von Teilen verschiebt man schnell aus Versehen die Ansicht. Das passiert, wenn der Finger ein Teil knapp verfehlt oder ein festes Teil im Rahmen trifft. Bei großen Puzzles will man sich außerdem auf einen Teil des Bildes konzentrieren.
+
+**Sperre (Schloss in der Leiste):**
+
+- Das Schloss schaltet die Sperre ein und aus. Die Einstellung gilt pro Gerät (`bp.v1.settings`, Feld `lock`).
+- Mit Sperre verschiebt ein Finger nur lose Teile. Ein Finger auf leerem Tisch oder auf einem festen Teil tut nichts.
+- Die Ansicht verschiebt man dann mit zwei Fingern, die auch zoomen. Pfeiltasten (6.4) und Mausrad wirken weiter.
+
+**Bereich (Raster auf der großen Vorschau):**
+
+- Ein Klick auf das Vorschaubild öffnet das Bild groß mit einem Raster. Die Rastergröße hängt von der Teilezahl ab: bis 100 Teile 2 × 2, bis 400 Teile 3 × 3, darüber 4 × 4 (`src/table/region.js`).
+- Die Grenzen der Bereiche liegen auf Teilegrenzen. Ein Teil gehört zu dem Bereich, in dem sein Platz im Rahmen liegt.
+- Tippen auf ein Feld wählt den Bereich. Die Ansicht schwenkt auf ihn, mit Platz rundherum. Der Rest des Rahmens wird dunkler, der Bereich hat einen gestrichelten Rand.
+- Mit gewähltem Bereich verschiebt ein Finger die Ansicht nicht (wie bei der Sperre).
+- Die Ablage zeigt nur Teile des Bereichs, zusammen mit dem Filter Rand/Innen. Lose Einzelteile anderer Bereiche auf dem Tisch treten zurück (18 % Deckkraft). „Aufräumen“ legt alle losen Einzelteile in die Ablage, sichtbar bleiben dort nur die des Bereichs.
+- Der Tipp (6.5a) wählt zuerst ein Teil des Bereichs. Hat der Bereich kein loses Teil mehr, zeigt er ein anderes Teil und hebt den Bereich auf.
+- Die Leiste zeigt den Bereich als Knopf „Bereich 5/9 ✕“ (auf schmalen Bildschirmen „5/9 ✕“). Er hebt den Bereich auf. Das geht auch mit „Ganzes Bild“ in der großen Vorschau.
+- Der Bereich bleibt beim Speichern erhalten (im Feld `view` des Puzzles).
+- Der Bereich zählt nicht als Tipp. Er gilt wie der Filter Rand/Innen als erlaubte Hilfe. Der Erfolg „Löse 100 Teile ohne Tipp“ bleibt möglich (Entscheidung vom 22.12.2026).
 
 ### 6.6 Anzeige beim Puzzeln
 
@@ -715,7 +737,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur und zweiter Schatten erledigt am 22.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre und Bereich erledigt am 22.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

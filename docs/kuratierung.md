@@ -1,7 +1,7 @@
 # Kuratierung für den TrueGames-Katalog
 
 Prüfung nach `truegames-catalog/CONTRIBUTING.md` (Stand `main`, 22.12.2026).
-Geprüft am 22.12.2026 auf `https://bildpuzzelei.byoernn.workers.dev/`. Erste Prüfung mit Commit 0220fa4. Neu geprüft mit Commit 0a57a8e (Tipp, achter Erfolg) und 1d5c1b8 (Drehanimation, Töne, Schalter für Ton und Vibration). Mit f19ad0f (Tastatur, zweiter Schatten) liefen alle Unit- und E2E-Tests erneut grün; Netz, Speicher und Fortschritt sind unverändert. Den Commit trägt der Katalog-Eintrag als `iapCheckedVersion`.
+Geprüft am 22.12.2026 auf `https://bildpuzzelei.byoernn.workers.dev/`. Erste Prüfung mit Commit 0220fa4. Neu geprüft mit Commit 0a57a8e (Tipp, achter Erfolg) und 1d5c1b8 (Drehanimation, Töne, Schalter für Ton und Vibration). Mit f19ad0f (Tastatur, zweiter Schatten) liefen alle Unit- und E2E-Tests erneut grün; Netz, Speicher und Fortschritt sind unverändert. Mit dem Stand „Sperre und Bereich“ ebenso; die Katalogbilder sind neu erzeugt (neue Leiste mit Schloss). Den Commit trägt der Katalog-Eintrag als `iapCheckedVersion`.
 Der Entwurf des Eintrags liegt in [katalog/eintrag.json](katalog/eintrag.json), Bilder in [katalog/](katalog/).
 `tools/katalog-bilder.mjs` erzeugt die Bilder neu.
 

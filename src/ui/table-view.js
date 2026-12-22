@@ -4,6 +4,7 @@ import { t } from '../i18n/i18n.js';
 import { settings } from '../store/settings.js';
 import { hint, placeOf } from '../table/hint.js';
 import { unlock, play } from './sound.js';
+import { gridSize, regionMask, regionRect } from '../table/region.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -37,10 +38,14 @@ export class TableView {
             <button type="button" data-filter="innen">${t('tisch.filter.innen')}</button>
           </span>
           <button type="button" data-act="hint" class="tipp" aria-label="${t('tisch.hint')}" title="${t('tisch.hint')} (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></button>
-          <button type="button" data-act="tidy">${t('tisch.tidy')}</button>
+          <button type="button" data-act="lock" class="schloss" aria-pressed="false" aria-label="${t('tisch.lock')}" title="${t('tisch.lock')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="buegel" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+          <button type="button" data-act="fokus-aus" class="bereich" hidden></button>
+          <button type="button" data-act="tidy" class="aufraeumen" title="${t('tisch.tidy')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="5" rx="1"/><rect x="10" y="4" width="5" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><path d="M14 13l4 4M18 13v4h-4"/></svg><span>${t('tisch.tidy')}</span></button>
           <button type="button" data-act="fit" aria-label="${t('tisch.fit')}">⤢</button>
         </div>
-        <div class="gross" hidden><canvas></canvas></div>
+        <div class="gross" hidden><div class="bild"><canvas></canvas><div class="raster" role="group" aria-label="${t('tisch.fokus.title')}"></div></div>
+          <p class="gross-text">${t('tisch.fokus.help')}</p>
+          <div class="gross-knoepfe"><button type="button" class="knopf leise" data-act="fokus-ganz" hidden>${t('tisch.fokus.all')}</button><button type="button" class="knopf" data-act="gross-zu">${t('tisch.fokus.close')}</button></div></div>
         <div class="live" aria-live="polite"></div>
       </div>`;
     this.root = root.firstElementChild;
@@ -57,15 +62,19 @@ export class TableView {
     this.hudHidden = !!settings.get().hudHidden;
     if (o.net.extras.randVerborgen) this.root.querySelector('.filter').hidden = true;
 
+    const { fokus, ...v } = o.view || {};
+    this.lockOn = settings.get().lock === true;
+    this.fokus0 = fokus;
     this.setupPreview();
     this.bind();
     this.resize();
-    if (o.view) Object.assign(this.dr.view, o.view);
+    if (o.view) Object.assign(this.dr.view, v);
     else this.fitStart();
     this.clampView();
     this.lastTick = performance.now();
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
+    this.updateBar();
     this.updateHud();
   }
 
@@ -123,15 +132,25 @@ export class TableView {
     const s = Math.min(96 / net.w, 96 / net.h);
     g.drawImage(image, (96 - net.w * s) / 2, (96 - net.h * s) / 2, net.w * s, net.h * s);
     const big = this.root.querySelector('.gross');
+    const raster = big.querySelector('.raster');
+    const G = gridSize(this.table.n);
+    raster.style.gridTemplateColumns = `repeat(${G}, 1fr)`;
+    raster.innerHTML = Array.from({ length: G * G }, (_, k) => `<button type="button" data-k="${k}" aria-label="${t('tisch.fokus.cell', { k: k + 1, n: G * G })}"><span></span></button>`).join('');
     const show = (on) => {
       if (on) {
         const c = big.querySelector('canvas');
-        const k = Math.min((innerWidth * 0.9) / net.w, (innerHeight * 0.8) / net.h);
+        const k = Math.min((innerWidth * 0.9) / net.w, (innerHeight * 0.68) / net.h);
         c.width = Math.round(net.w * k); c.height = Math.round(net.h * k);
         c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
-      }
+        const cur = this.dr.fokus?.k ?? -1;
+        for (const b of raster.children) b.setAttribute('aria-pressed', String(+b.dataset.k === cur));
+        big.querySelector('[data-act=fokus-ganz]').hidden = cur < 0;
+        this.paused = true;
+      } else { this.paused = false; this.lastTick = performance.now(); }
       big.hidden = !on;
+      if (on && !held) (raster.querySelector('[aria-pressed=true]') || raster.firstElementChild).focus();
     };
+    this.showBig = show;
     const btn = this.root.querySelector('.vorschau');
     // Bild groß zeigen, solange der Finger liegt (spiel.md, 6.3); Klick schaltet um.
     let timer = 0, held = false;
@@ -140,7 +159,16 @@ export class TableView {
     btn.addEventListener('pointerup', end);
     btn.addEventListener('pointerleave', end);
     btn.addEventListener('click', () => { if (!held) show(big.hidden); });
-    big.addEventListener('click', () => show(false));
+    big.addEventListener('click', (e) => {
+      const cell = e.target.closest('[data-k]');
+      if (cell) this.setFokus(+cell.dataset.k);
+      else if (e.target.closest('[data-act=fokus-ganz]')) this.setFokus(null);
+      else if (e.target.closest('.bild')) return; // Bild selbst: offen lassen
+      show(false);
+    });
+    big.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); show(false); btn.focus(); } });
+    const f0 = this.fokus0;
+    if (f0 && f0.g === G && f0.k >= 0 && f0.k < G * G) this.setFokus(f0.k, false, false);
   }
 
   // ---------- Ereignisse ----------
@@ -172,6 +200,8 @@ export class TableView {
       else if (b.dataset.act === 'fit') this.fitAll();
       else if (b.dataset.act === 'menu') this.o.onMenu();
       else if (b.dataset.act === 'hint') this.showHint();
+      else if (b.dataset.act === 'lock') this.setLock(!this.lockOn);
+      else if (b.dataset.act === 'fokus-aus') this.setFokus(null);
     });
   }
 
@@ -215,6 +245,8 @@ export class TableView {
       this.touched = { p: h.p, at: performance.now() };
       this.mode = 'press';
       this.hitG = h.g;
+    } else if (this.lockOn || this.dr.fokus) {
+      this.mode = 'idle'; // Sperre oder Bereich: ein Finger verschiebt die Ansicht nicht (spiel.md, 6.5b)
     } else if (h) {
       this.mode = 'press-fixed'; // feste Gruppe: Tippen holt nichts, Ziehen verschiebt den Tisch
     } else this.mode = 'pan';
@@ -433,7 +465,7 @@ export class TableView {
     const focus = this.touched && now - this.touched.at < 10000 ? this.touched.p : -1;
     const a = dr.area, top = dr.topInset || 0, v = dr.view;
     const center = dr.toTable(a.w / 2, (top + a.h) / 2);
-    const p = hint(T, net, { filter: dr.trayFilter, focus, center });
+    const p = hint(T, net, { filter: dr.trayFilter, focus, center, region: dr.fokus?.mask });
     if (p < 0) { this.live.textContent = t('tisch.hint.none'); return; }
     this.touched = null;
     const still = reduceMotion();
@@ -441,6 +473,7 @@ export class TableView {
     // Teil in der Ablage: Filter passend stellen und hinscrollen
     if (T.inTray[p]) {
       if (!dr.trayItems().includes(p)) this.setFilter('alle');
+      if (!dr.trayItems().includes(p)) this.setFokus(null); // Bereich ist fertig: Tipp zeigt ein Teil von woanders
       dr.scrollTrayTo(p);
     }
     // Platz und Teil sichtbar machen: sanft schwenken, Zoom nur wenn nötig
@@ -586,6 +619,53 @@ export class TableView {
     return this.table.locked[r] || !this.table.members.has(r) ? -1 : r;
   }
 
+  // ---------- Sperre und Bereich (spiel.md, 6.5b) ----------
+
+  setLock(on) {
+    this.lockOn = on;
+    settings.set({ lock: on });
+    this.updateBar();
+    this.live.textContent = t(on ? 'tisch.lock.on' : 'tisch.lock.off');
+  }
+
+  /** Wählt Bereich k des Rasters (null: ganzes Bild). Passt die Ansicht ein und filtert Ablage und Tisch. */
+  setFokus(k, fit = true, save = true) {
+    const dr = this.dr, net = this.o.net, g = gridSize(this.table.n);
+    if (k == null) dr.fokus = null;
+    else dr.fokus = { g, k, mask: regionMask(net, k, g), rect: regionRect(net, k, g) };
+    dr.trayScroll = 0;
+    if (fit) {
+      const R = dr.fokus ? dr.fokus.rect : net.frame;
+      const to = this.fitTarget(R, dr.fokus ? 0.3 : 0.06);
+      if (reduceMotion()) Object.assign(dr.view, to);
+      else this.anim = { from: { ...dr.view }, to, t0: performance.now(), dur: 350 };
+    }
+    this.updateBar();
+    if (k != null) this.live.textContent = t('tisch.fokus.on', { k: k + 1, n: g * g, m: dr.fokus.mask.reduce((a, b) => a + b, 0) });
+    else this.live.textContent = t('tisch.fokus.off');
+    this.dirty = true;
+    if (save) this.o.onSave();
+  }
+
+  /** Ziel-Ansicht, die Rechteck r mit Rand zeigt, ohne die aktuelle Ansicht zu verändern. */
+  fitTarget(r, margin) {
+    const dr = this.dr, v0 = { ...dr.view };
+    dr.fit(r, margin);
+    this.clampView();
+    const to = { ...dr.view };
+    Object.assign(dr.view, v0);
+    return to;
+  }
+
+  updateBar() {
+    const b = this.root.querySelector('[data-act=lock]');
+    b.setAttribute('aria-pressed', String(this.lockOn));
+    b.classList.toggle('zu', this.lockOn);
+    const f = this.root.querySelector('[data-act=fokus-aus]'), F = this.dr.fokus;
+    f.hidden = !F;
+    if (F) { f.innerHTML = `<span class="wort">${t('tisch.fokus.word')} </span>${F.k + 1}/${F.g * F.g} ✕`; f.setAttribute('aria-label', t('tisch.fokus.leave')); }
+  }
+
   setFilter(f) {
     this.dr.trayFilter = f;
     this.dr.trayScroll = 0;
@@ -640,5 +720,8 @@ export class TableView {
     this.hud.textContent = this.hudHidden ? '·' : `${formatTime(this.ms)} · ${this.table.placed()} / ${this.table.n}`;
   }
 
-  viewState() { return { ...this.dr.view }; }
+  viewState() {
+    const F = this.dr.fokus;
+    return { ...this.dr.view, fokus: F ? { g: F.g, k: F.k } : null };
+  }
 }

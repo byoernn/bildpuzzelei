@@ -3,17 +3,20 @@
 /**
  * @param table Table
  * @param net Kantennetz
- * @param o { filter: 'alle'|'rand'|'innen', focus: zuletzt angefasstes Teil oder -1, center: [x, y] Mitte der Ansicht (Tisch) }
+ * @param o { filter: 'alle'|'rand'|'innen', focus: zuletzt angefasstes Teil oder -1, center: [x, y] Mitte der Ansicht (Tisch),
+ *            region: Uint8Array der Teile im gewählten Bereich oder null }
  * @returns Index des Teils oder -1, wenn kein loses Teil mehr da ist
  */
-export function hint(table, net, { filter = 'alle', focus = -1, center = null } = {}) {
+export function hint(table, net, { filter = 'alle', focus = -1, center = null, region = null } = {}) {
   const T = table, n = T.n;
   const loose = (p) => !T.locked[T.group[p]];
-  if (focus >= 0 && focus < n && loose(focus)) return focus;
+  if (focus >= 0 && focus < n && loose(focus) && (!region || region[focus])) return focus;
 
-  const match = (p) => filter === 'alle' || net.pieces[p].border === (filter === 'rand');
+  // region: Uint8Array der Teile im gewählten Bereich (6.5b) oder null
+  const match = (p) => (!region || region[p]) && (filter === 'alle' || net.pieces[p].border === (filter === 'rand'));
   let cand = [];
   for (let p = 0; p < n; p++) if (loose(p) && match(p)) cand.push(p);
+  if (!cand.length && region) for (let p = 0; p < n; p++) if (loose(p) && region[p]) cand.push(p);
   if (!cand.length) for (let p = 0; p < n; p++) if (loose(p)) cand.push(p);
   if (!cand.length) return -1;
 
