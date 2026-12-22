@@ -130,14 +130,20 @@ export class Drawer {
   }
 
   /** Wie hitAt, mit 12 CSS-px Umkreis als Hilfe für Finger. */
-  hit(sx, sy) {
+  /**
+   * Treffer mit Toleranz tol in Bildschirm-px (spiel.md, 6.3): 12 px für die Maus, 20 px für Finger und Stift.
+   * Prüft zwei Ringe (halbe und volle Toleranz), damit das nächste Teil gewinnt.
+   */
+  hit(sx, sy, tol = 12) {
     const [x, y] = this.toTable(sx, sy);
     const direct = this.hitAt(x, y);
     if (direct) return direct;
-    const r = 12 / this.view.zoom;
-    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [0.7 * r, 0.7 * r], [-0.7 * r, 0.7 * r], [0.7 * r, -0.7 * r], [-0.7 * r, -0.7 * r]]) {
-      const h = this.hitAt(x + dx, y + dy);
-      if (h) return h;
+    for (const f of [0.5, 1]) {
+      const r = (tol * f) / this.view.zoom;
+      for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [0.7 * r, 0.7 * r], [-0.7 * r, 0.7 * r], [0.7 * r, -0.7 * r], [-0.7 * r, -0.7 * r]]) {
+        const h = this.hitAt(x + dx, y + dy);
+        if (h) return h;
+      }
     }
     return null;
   }

@@ -41,6 +41,20 @@ try {
   await page.waitForFunction(() => window.__bp, null, { timeout: 60000 });
   await page.waitForTimeout(400);
 
+  // 0. Trefferzone: 16 px neben einem Teil trifft der Finger (20 px), die Maus nicht (12 px)
+  const zone = await page.evaluate(() => {
+    const { table: T, view } = window.__bp, dr = view.dr;
+    const p = T.tray[0], [cx, cy] = dr.toTable(dr.area.w / 2, dr.area.h / 2);
+    T.takeFromTray(p, cx, cy);
+    let [sx, sy] = dr.toScreen(cx, cy);
+    while (dr.hit(sx + 1, sy, 0)) sx += 1;          // rechter Rand des Teils auf dieser Höhe
+    const out = { finger: dr.hit(sx + 16, sy, 20)?.p, maus: dr.hit(sx + 16, sy, 12)?.p ?? -1, p };
+    T.putInTray(T.group[p]); view.dirty = true;
+    return out;
+  });
+  assert.equal(zone.finger, zone.p, 'Finger trifft 16 px daneben');
+  assert.equal(zone.maus, -1, 'Maus trifft 16 px daneben nicht');
+
   // 1. Ohne Sperre verschiebt ein Finger auf leerem Tisch die Ansicht
   let [x, y] = await emptySpot(page);
   let v0 = await viewOf(page);

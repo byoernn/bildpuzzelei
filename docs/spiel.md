@@ -437,7 +437,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 | Langes Drücken auf Vorschaubild | Bild groß zeigen, solange der Finger liegt |
 | Wischen in der Ablage | Ablage scrollen |
 
-- Trefferprüfung über die Alpha-Maske, von oben nach unten. Trifft der Finger kein Teil, gilt das nächste Teil im Umkreis von 12 CSS-px.
+- Trefferprüfung über die Alpha-Maske, von oben nach unten. Trifft der Zeiger kein Teil, gilt das nächste Teil im Umkreis: 20 CSS-px für Finger und Stift, 12 CSS-px für die Maus. Geprüft werden zwei Ringe, erst mit halbem, dann mit vollem Radius (Rückmeldung des Inhabers vom 22.12.2026).
 - Ein Teil muss beim Ziehen mindestens 44 CSS-px groß sein. Sonst zoomt das Spiel beim Anheben auf diese Größe (Vorschlag).
 - Zoom von „alles sichtbar“ bis „ein Teil füllt ein Drittel des Bildschirms“.
 - Pointer Events mit `touch-action: none`. So läuft es auch in der Android-WebView.

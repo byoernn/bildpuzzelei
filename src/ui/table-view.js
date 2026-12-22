@@ -240,7 +240,7 @@ export class TableView {
       this.trayScroll0 = this.dr.trayScroll;
       return;
     }
-    const h = this.dr.hit(x, y);
+    const h = this.dr.hit(x, y, e.pointerType === 'mouse' ? 12 : 20);
     if (h && !this.table.locked[h.g]) {
       this.touched = { p: h.p, at: performance.now() };
       this.mode = 'press';
