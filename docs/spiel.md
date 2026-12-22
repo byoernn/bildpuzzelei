@@ -496,7 +496,7 @@ Bei 1000 Teilen sind das unter 20 KB. Das Spiel speichert 500 ms nach jedem Able
 
 ### 7.5 Fortschritt für die TrueGames-App (`truegames.progress` v1)
 
-Das Spiel schreibt `localStorage['truegames.progress']` im Format v1, wie Käsekästchen (`kaesekaestchen/docs/spiel.md`, Kapitel 6). Es nutzt kein `xp` und kein `level`. Hinweis: Die Format-Dateien `docs/progress.md`, das Schema und `tools/check-progress.mjs` liegen noch nicht im Repo `truegames-catalog` (Stand 22.12.2026). Maßgeblich ist bis dahin `core/model/.../Progress.kt` in `truegames-android`.
+Das Spiel schreibt `localStorage['truegames.progress']` im Format v1, wie Käsekästchen (`kaesekaestchen/docs/spiel.md`, Kapitel 6). Es nutzt kein `xp` und kein `level`. Das Format beschreibt `truegames-catalog/docs/progress.md`, Stand 22.12.2026 auf dem Branch `claude/progress-format` (noch nicht in `main`). Prüfen mit `npm run check-progress -- <datei>`. Das Format entspricht `ProgressFile.parse` in `truegames-android`. Umsetzung in M6.
 
 | Erfolg (`id`) | Deutsch | Englisch |
 | --- | --- | --- |
