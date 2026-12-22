@@ -12,7 +12,7 @@ const CSP = "default-src 'self'; img-src 'self' blob: data:; worker-src 'self' b
 writeFileSync(new URL('_headers', out), `/*
   Content-Security-Policy: ${CSP}
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Content-Type-Options: nosniff
 /sw.js
   Cache-Control: no-cache
