@@ -17,4 +17,4 @@ createServer(async (req, res) => {
       'Content-Security-Policy': "default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'" });
     res.end(body);
   } catch { res.writeHead(404); res.end('Nicht gefunden'); }
-}).listen(port, () => console.log(`Labor: http://localhost:${port}/lab/`));
+}).listen(port, () => console.log(`Spiel: http://localhost:${port}/  Labor: http://localhost:${port}/lab/`));

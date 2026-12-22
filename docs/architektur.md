@@ -62,7 +62,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
 | Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
 | Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage | Seite |
-| Texte | `src/i18n/` | `de.json`, `en.json` | Seite |
+| Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
 | Worker-Einstieg | `src/worker.js` | Liefert statische Dateien mit Sicherheits-Headern | Cloudflare |
 
@@ -76,10 +76,12 @@ pieceOutline(net, i)                            // → Liste von Bézier-Segment
 Schnittstelle der Tisch-Logik:
 
 ```js
-createTable(net, state?)     // → Tisch
-drop(table, groupId, x, y)   // → { snapped: [groupId], done }
-rotate(table, groupId, px, py)
-serialize(table)             // → Stand (spiel.md, 7.2)
+new Table(net, { drehen, seed }, stand?)  // → Tisch
+table.takeFromTray(teil, x, y)            // Teil aus der Ablage auf den Tisch
+table.move(gruppe, dx, dy)
+table.rotate(gruppe, px, py)              // ein Drehschritt um einen Tischpunkt
+table.drop(gruppe, zoom)                  // → { group, snapped, framed, done }
+table.serialize()                         // → Stand (spiel.md, 7.2)
 ```
 
 ## 6. Laufzeitsicht
@@ -130,7 +132,7 @@ serialize(table)             // → Stand (spiel.md, 7.2)
 
 ### 8.3 Sprachen
 
-Alle Texte stehen in `de.json` und `en.json`. Die Sprache folgt dem Browser und ist unter Info wählbar. Titel der Startmotive stehen in `quellen.json` in beiden Sprachen.
+Alle Texte stehen in `de.js` und `en.js`. Das sind JavaScript-Module, weil JSON-Importe noch nicht in allen Ziel-Browsern laufen. Die Sprache folgt dem Browser und ist unter Info wählbar. Titel der Startmotive stehen in `quellen.json` in beiden Sprachen.
 
 ### 8.4 Offline
 

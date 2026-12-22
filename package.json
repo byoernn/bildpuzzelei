@@ -7,7 +7,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
-    "lab": "node tools/serve.mjs"
+    "lab": "node tools/serve.mjs",
+    "e2e": "node test/e2e/play.mjs"
   },
   "engines": { "node": ">=20" }
 }

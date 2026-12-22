@@ -1,0 +1,249 @@
+// Zeichner (spiel.md, 4.3 und 6.2): Tisch, Rahmen, Gruppen, Ablage, Trefferprüfung.
+import { MASK_DIV } from './cutter.js';
+
+export const TRAY = 92;      // Breite der Ablage in CSS-px
+const CELL = 84;             // Platz je Teil in der Ablage
+const COLORS = {
+  table: '#2f3338', tray: '#24272b', trayLine: 'rgba(255,255,255,0.10)',
+  frame: 'rgba(255,255,255,0.40)', frameFill: 'rgba(0,0,0,0.12)',
+};
+
+export class Drawer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.layer = null;        // Hintergrund-Ebene beim Ziehen
+    this.view = { x: 0, y: 0, zoom: 1 };
+    this.trayScroll = 0;
+    this.trayFilter = 'alle';
+    this.ghost = false;       // Bild im Rahmen
+    this.flash = new Map();   // Gruppe → Ende des Aufleuchtens
+    this.lift = null;         // { g, cx, cy } angehobene Gruppe
+  }
+
+  setPuzzle({ table, pieces, image, net }) {
+    Object.assign(this, { table, pieces, image, net });
+  }
+
+  resize() {
+    const r = this.canvas.getBoundingClientRect();
+    this.dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
+    this.W = r.width; this.H = r.height;
+    this.canvas.width = Math.round(r.width * this.dpr);
+    this.canvas.height = Math.round(r.height * this.dpr);
+    this.portrait = this.H >= this.W;
+    // Tischfläche ohne Ablage
+    this.area = this.portrait ? { w: this.W, h: this.H - TRAY } : { w: this.W - TRAY, h: this.H };
+    this.trayRect = this.portrait ? { x: 0, y: this.H - TRAY, w: this.W, h: TRAY } : { x: this.W - TRAY, y: 0, w: TRAY, h: this.H };
+    this.layer = null;
+  }
+
+  // ---------- Ansicht ----------
+
+  toTable(sx, sy) { return [sx / this.view.zoom + this.view.x, sy / this.view.zoom + this.view.y]; }
+  toScreen(x, y) { return [(x - this.view.x) * this.view.zoom, (y - this.view.y) * this.view.zoom]; }
+
+  /** Zeigt das Rechteck r (Tischkoordinaten) ganz, mit Rand. */
+  fit(r, margin = 0.06) {
+    // Oben liegt die Leiste: Diese Höhe (topInset) bleibt beim Einpassen frei.
+    const top = this.topInset || 0, { w } = this.area, h = this.area.h - top;
+    const z = Math.min(w / (r.w * (1 + 2 * margin)), h / (r.h * (1 + 2 * margin)));
+    this.view.zoom = z;
+    this.view.x = r.x + r.w / 2 - w / 2 / z;
+    this.view.y = r.y + r.h / 2 - (top + h / 2) / z;
+  }
+
+  /** Zoomt um den Bildschirmpunkt (sx, sy). */
+  zoomAt(sx, sy, factor, min, max) {
+    const [x, y] = this.toTable(sx, sy);
+    this.view.zoom = Math.max(min, Math.min(max, this.view.zoom * factor));
+    this.view.x = x - sx / this.view.zoom;
+    this.view.y = y - sy / this.view.zoom;
+  }
+
+  inTray(sx, sy) {
+    const t = this.trayRect;
+    return sx >= t.x && sy >= t.y && sx < t.x + t.w && sy < t.y + t.h;
+  }
+
+  // ---------- Ablage ----------
+
+  trayItems() {
+    const T = this.table, f = this.trayFilter;
+    if (f === 'alle') return T.tray;
+    return T.tray.filter((p) => this.net.pieces[p].border === (f === 'rand'));
+  }
+
+  trayLength() { return this.trayItems().length * CELL + 8; }
+
+  clampTrayScroll() {
+    const len = this.portrait ? this.trayRect.w : this.trayRect.h;
+    this.trayScroll = Math.max(0, Math.min(this.trayScroll, this.trayLength() - len));
+  }
+
+  /** Teil in der Ablage unter dem Bildschirmpunkt, sonst −1. */
+  trayHit(sx, sy) {
+    if (!this.inTray(sx, sy)) return -1;
+    const along = (this.portrait ? sx : sy) + this.trayScroll - 4;
+    const k = Math.floor(along / CELL);
+    const items = this.trayItems();
+    return k >= 0 && k < items.length ? items[k] : -1;
+  }
+
+  // ---------- Trefferprüfung (spiel.md, 6.3) ----------
+
+  /** Teil unter dem Tischpunkt (x, y), von oben nach unten. */
+  hitAt(x, y) {
+    const T = this.table;
+    for (let o = T.order.length - 1; o >= 0; o--) {
+      const g = T.order[o];
+      const [px, py] = T.toPuzzle(g, x, y);
+      for (const i of T.members.get(g)) {
+        const P = this.pieces[i];
+        if (!P) continue;
+        const u = px - P.bx, v = py - P.by;
+        if (u < 0 || v < 0 || u >= P.bw || v >= P.bh) continue;
+        const mx = Math.floor((u / P.bw) * P.mw), my = Math.floor((v / P.bh) * P.mh);
+        if (P.mask[my * P.mw + mx]) return { g, p: i };
+      }
+    }
+    return null;
+  }
+
+  /** Wie hitAt, mit 12 CSS-px Umkreis als Hilfe für Finger. */
+  hit(sx, sy) {
+    const [x, y] = this.toTable(sx, sy);
+    const direct = this.hitAt(x, y);
+    if (direct) return direct;
+    const r = 12 / this.view.zoom;
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [0.7 * r, 0.7 * r], [-0.7 * r, 0.7 * r], [0.7 * r, -0.7 * r], [-0.7 * r, -0.7 * r]]) {
+      const h = this.hitAt(x + dx, y + dy);
+      if (h) return h;
+    }
+    return null;
+  }
+
+  // ---------- Zeichnen ----------
+
+  /** Zeichnet alles. Mit skip ohne diese Gruppe (für die Hintergrund-Ebene). */
+  drawScene(ctx, skip = -1) {
+    const { dpr } = this;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COLORS.table;
+    ctx.fillRect(0, 0, this.W, this.H);
+    this.drawFrame(ctx);
+    const T = this.table;
+    if (this.whole && this.image) {
+      // Fertig: Fugen ausblenden, das ganze Bild zeigen (spiel.md, 5.5)
+      const F = this.net.frame, z = this.view.zoom;
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, -this.view.x * z * dpr, -this.view.y * z * dpr);
+      ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
+      ctx.drawImage(this.image, 0, 0, this.net.w, this.net.h);
+      ctx.restore();
+    } else for (const g of T.order) if (g !== skip) this.drawGroup(ctx, g);
+    this.drawTray(ctx);
+  }
+
+  drawFrame(ctx) {
+    const { dpr, view } = this, F = this.net.frame, z = view.zoom;
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, -view.x * z * dpr, -view.y * z * dpr);
+    ctx.fillStyle = COLORS.frameFill;
+    ctx.fillRect(F.x, F.y, F.w, F.h);
+    if (this.ghost && this.image) {
+      ctx.save();
+      ctx.globalAlpha = 0.15;
+      ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
+      ctx.drawImage(this.image, 0, 0, this.net.w, this.net.h);
+      ctx.restore();
+    }
+    if (this.table.frame) {
+      ctx.lineWidth = 1.5 / z;
+      ctx.strokeStyle = COLORS.frame;
+      ctx.strokeRect(F.x, F.y, F.w, F.h);
+    }
+  }
+
+  groupTransform(ctx, g, lifted) {
+    const { dpr, view } = this, T = this.table, z = view.zoom;
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, -view.x * z * dpr, -view.y * z * dpr);
+    if (lifted) {
+      // Größe 105 % um den Griffpunkt (spiel.md, 6.3)
+      ctx.translate(lifted.cx, lifted.cy); ctx.scale(1.05, 1.05); ctx.translate(-lifted.cx, -lifted.cy);
+    }
+    ctx.translate(T.gx[g], T.gy[g]);
+    if (T.rot[g]) ctx.rotate((T.angle(g) * Math.PI) / 180);
+  }
+
+  drawGroup(ctx, g, lifted = null) {
+    const T = this.table;
+    const vx0 = this.view.x, vy0 = this.view.y;
+    const vx1 = vx0 + this.area.w / this.view.zoom, vy1 = vy0 + this.area.h / this.view.zoom;
+    this.groupTransform(ctx, g, lifted);
+    const flashing = (this.flash.get(g) || 0) > performance.now();
+    for (const i of T.members.get(g)) {
+      const P = this.pieces[i];
+      if (!P) continue;
+      // Teile außerhalb des sichtbaren Bereichs nicht zeichnen
+      const [x, y] = T.toTable(g, P.bx + P.bw / 2, P.by + P.bh / 2);
+      const r = 0.75 * (P.bw + P.bh);
+      if (x + r < vx0 || y + r < vy0 || x - r > vx1 || y - r > vy1) continue;
+      ctx.drawImage(P.bmp, P.bx, P.by, P.bw, P.bh);
+      if (flashing) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(P.bmp, P.bx, P.by, P.bw, P.bh);
+        ctx.restore();
+      }
+    }
+  }
+
+  drawTray(ctx) {
+    const { dpr } = this, R = this.trayRect, T = this.table;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COLORS.tray;
+    ctx.fillRect(R.x, R.y, R.w, R.h);
+    ctx.fillStyle = COLORS.trayLine;
+    if (this.portrait) ctx.fillRect(R.x, R.y, R.w, 1); else ctx.fillRect(R.x, R.y, 1, R.h);
+    const items = this.trayItems();
+    const len = this.portrait ? R.w : R.h;
+    const k0 = Math.max(0, Math.floor((this.trayScroll - 4) / CELL));
+    const k1 = Math.min(items.length, Math.ceil((this.trayScroll + len) / CELL) + 1);
+    for (let k = k0; k < k1; k++) {
+      const p = items[k];
+      const P = this.pieces[p];
+      if (!P) continue;
+      const along = 4 + k * CELL + CELL / 2 - this.trayScroll;
+      const cx = this.portrait ? along : R.x + R.w / 2;
+      const cy = this.portrait ? R.y + R.h / 2 : along;
+      const s = (CELL * 0.9) / Math.max(P.bw, P.bh);
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, cx * dpr, cy * dpr);
+      const g = T.group[p];
+      if (T.rot[g]) ctx.rotate((T.angle(g) * Math.PI) / 180);
+      ctx.drawImage(P.bmp, -P.bw / 2, -P.bh / 2, P.bw, P.bh);
+    }
+  }
+
+  /** Volles Zeichnen ohne Ebene. */
+  draw() {
+    this.drawScene(this.ctx, this.lift ? this.lift.g : -1);
+    if (this.lift) this.drawGroup(this.ctx, this.lift.g, this.lift);
+  }
+
+  /** Beim Ziehen: Ebene einmal bauen, dann nur Ebene plus gezogene Gruppe (spiel.md, 4.3). */
+  drawDrag() {
+    const g = this.lift.g;
+    if (!this.layer || this.layerFor !== g) {
+      this.layer ??= document.createElement('canvas');
+      this.layer.width = this.canvas.width; this.layer.height = this.canvas.height;
+      this.drawScene(this.layer.getContext('2d'), g);
+      this.layerFor = g;
+    }
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.layer, 0, 0);
+    this.drawGroup(ctx, g, this.lift);
+  }
+
+  dropLayer() { this.layerFor = -1; }
+}

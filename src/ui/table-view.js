@@ -1,0 +1,441 @@
+// Tisch-Bildschirm: Gesten, Leiste, Anzeige (spiel.md, 6.2 bis 6.6).
+import { Drawer } from '../render/draw.js';
+import { t } from '../i18n/i18n.js';
+import { settings } from '../store/settings.js';
+
+const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
+const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export function formatTime(ms) {
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const pad = (x) => String(x).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+
+export class TableView {
+  /**
+   * @param root Element für den Bildschirm
+   * @param o { table, net, pieces, image, ms, view, onSave(), onDone(), onMenu() }
+   */
+  constructor(root, o) {
+    this.o = o;
+    this.table = o.table;
+    this.ms = o.ms || 0;
+    root.innerHTML = `
+      <div class="tisch">
+        <canvas class="tisch-canvas" aria-label="${t('app.title')}"></canvas>
+        <button class="hud" type="button" aria-label="${t('tisch.hud')}"></button>
+        <div class="leiste" role="toolbar">
+          <button type="button" data-act="menu" aria-label="${t('tisch.menu')}">☰</button>
+          <button type="button" data-act="preview" class="vorschau" aria-label="${t('tisch.preview')}"><canvas width="96" height="96"></canvas></button>
+          <span class="filter" role="group">
+            <button type="button" data-filter="alle" aria-pressed="true">${t('tisch.filter.alle')}</button>
+            <button type="button" data-filter="rand">${t('tisch.filter.rand')}</button>
+            <button type="button" data-filter="innen">${t('tisch.filter.innen')}</button>
+          </span>
+          <button type="button" data-act="tidy">${t('tisch.tidy')}</button>
+          <button type="button" data-act="fit" aria-label="${t('tisch.fit')}">⤢</button>
+        </div>
+        <div class="gross" hidden><canvas></canvas></div>
+        <div class="live" aria-live="polite"></div>
+      </div>`;
+    this.root = root.firstElementChild;
+    this.canvas = this.root.querySelector('.tisch-canvas');
+    this.hud = this.root.querySelector('.hud');
+    this.live = this.root.querySelector('.live');
+    this.dr = new Drawer(this.canvas);
+    this.dr.setPuzzle(o);
+    this.dr.ghost = settings.get().ghost ?? o.net.n <= 49;
+    this.pointers = new Map();
+    this.mode = null;
+    this.dirty = true;
+    this.hudHidden = !!settings.get().hudHidden;
+    if (o.net.extras.randVerborgen) this.root.querySelector('.filter').hidden = true;
+
+    this.setupPreview();
+    this.bind();
+    this.resize();
+    if (o.view) Object.assign(this.dr.view, o.view);
+    else this.fitStart();
+    this.clampView();
+    this.lastTick = performance.now();
+    this.loop = this.loop.bind(this);
+    this.raf = requestAnimationFrame(this.loop);
+    this.updateHud();
+  }
+
+  // ---------- Ansicht ----------
+
+  d() { return this.table.d; }
+
+  contentRect() {
+    const T = this.table, F = this.o.net.frame;
+    let x0 = F.x, y0 = F.y, x1 = F.x + F.w, y1 = F.y + F.h;
+    for (const g of T.order)
+      for (const i of T.members.get(g)) {
+        const [x, y] = T.toTable(g, T.cx[i], T.cy[i]);
+        const r = this.d() * 0.8;
+        x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r);
+      }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  fitStart() { this.dr.fit(this.contentRect(), 0.04); }
+  fitAll() { this.dr.fit(this.contentRect(), 0.04); this.clampView(); this.dirty = true; }
+
+  zoomLimits() {
+    const r = this.contentRect(), a = this.dr.area;
+    const min = 0.5 * Math.min(a.w / r.w, a.h / r.h);
+    const max = Math.max(min * 2, Math.min(a.w, a.h) / 3 / this.d());
+    return [min, max];
+  }
+
+  clampView() {
+    const [min, max] = this.zoomLimits();
+    const v = this.dr.view;
+    v.zoom = Math.max(min, Math.min(max, v.zoom));
+    // Der Tisch darf nicht ganz aus dem Bild rutschen.
+    const r = this.contentRect(), a = this.dr.area, m = 60 / v.zoom;
+    v.x = Math.max(r.x - a.w / v.zoom + m, Math.min(r.x + r.w - m, v.x));
+    v.y = Math.max(r.y - a.h / v.zoom + m, Math.min(r.y + r.h - m, v.y));
+  }
+
+  resize() {
+    this.dr.resize();
+    const bar = this.root.querySelector('.leiste').getBoundingClientRect();
+    this.dr.topInset = bar.bottom - this.canvas.getBoundingClientRect().top + 4;
+    this.root.classList.toggle('hoch', this.dr.portrait);
+    this.dr.clampTrayScroll();
+    this.dirty = true;
+  }
+
+  // ---------- Vorschau ----------
+
+  setupPreview() {
+    const { image, net } = this.o;
+    const small = this.root.querySelector('.vorschau canvas');
+    const g = small.getContext('2d');
+    const s = Math.min(96 / net.w, 96 / net.h);
+    g.drawImage(image, (96 - net.w * s) / 2, (96 - net.h * s) / 2, net.w * s, net.h * s);
+    const big = this.root.querySelector('.gross');
+    const show = (on) => {
+      if (on) {
+        const c = big.querySelector('canvas');
+        const k = Math.min((innerWidth * 0.9) / net.w, (innerHeight * 0.8) / net.h);
+        c.width = Math.round(net.w * k); c.height = Math.round(net.h * k);
+        c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+      }
+      big.hidden = !on;
+    };
+    const btn = this.root.querySelector('.vorschau');
+    // Bild groß zeigen, solange der Finger liegt (spiel.md, 6.3); Klick schaltet um.
+    let timer = 0, held = false;
+    btn.addEventListener('pointerdown', () => { timer = setTimeout(() => { held = true; show(true); }, 300); });
+    const end = () => { clearTimeout(timer); if (held) { held = false; show(false); } };
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', end);
+    btn.addEventListener('click', () => { if (!held) show(big.hidden); });
+    big.addEventListener('click', () => show(false));
+  }
+
+  // ---------- Ereignisse ----------
+
+  bind() {
+    const c = this.canvas;
+    this.on = [];
+    const add = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); this.on.push([el, ev, fn, opt]); };
+    add(c, 'pointerdown', (e) => this.down(e));
+    add(c, 'pointermove', (e) => this.move(e));
+    add(c, 'pointerup', (e) => this.up(e));
+    add(c, 'pointercancel', (e) => this.up(e, true));
+    add(c, 'wheel', (e) => this.wheel(e), { passive: false });
+    add(c, 'dblclick', (e) => { if (!this.dr.hit(...this.pos(e)) && !this.dr.inTray(...this.pos(e))) this.fitAll(); });
+    add(c, 'contextmenu', (e) => e.preventDefault());
+    add(globalThis, 'resize', () => this.resize());
+    add(document, 'visibilitychange', () => { if (document.hidden) this.o.onSave(); this.lastTick = performance.now(); });
+    add(this.hud, 'click', () => { this.hudHidden = !this.hudHidden; settings.set({ hudHidden: this.hudHidden }); this.updateHud(); });
+    this.root.querySelector('.leiste').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.filter) {
+        this.dr.trayFilter = b.dataset.filter;
+        this.dr.trayScroll = 0;
+        for (const x of this.root.querySelectorAll('[data-filter]')) x.setAttribute('aria-pressed', String(x === b));
+        this.dirty = true;
+      } else if (b.dataset.act === 'tidy') { this.table.tidy(); this.dirty = true; this.o.onSave(); }
+      else if (b.dataset.act === 'fit') this.fitAll();
+      else if (b.dataset.act === 'menu') this.o.onMenu();
+    });
+  }
+
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    for (const [el, ev, fn, opt] of this.on) el.removeEventListener(ev, fn, opt);
+  }
+
+  pos(e) {
+    const r = this.canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  down(e) {
+    this.canvas.setPointerCapture?.(e.pointerId);
+    const [x, y] = this.pos(e);
+    this.pointers.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now() });
+    if (this.pointers.size === 2 && this.mode !== 'drag') {
+      // Zwei Finger: zoomen und verschieben
+      this.endLift();
+      const [a, b] = [...this.pointers.values()];
+      this.mode = 'pinch';
+      this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      return;
+    }
+    if (this.pointers.size > 1) return;
+    this.pid = e.pointerId;
+    if (this.dr.inTray(x, y)) {
+      const p = this.dr.trayHit(x, y);
+      this.mode = 'tray';
+      this.trayPiece = p;
+      this.trayScroll0 = this.dr.trayScroll;
+      return;
+    }
+    const h = this.dr.hit(x, y);
+    if (h && !this.table.locked[h.g]) {
+      this.mode = 'press';
+      this.hitG = h.g;
+    } else if (h) {
+      this.mode = 'press-fixed'; // feste Gruppe: Tippen holt nichts, Ziehen verschiebt den Tisch
+    } else this.mode = 'pan';
+    this.view0 = { ...this.dr.view };
+  }
+
+  move(e) {
+    const P = this.pointers.get(e.pointerId);
+    if (!P) return;
+    const [x, y] = this.pos(e);
+    const dx = x - P.x, dy = y - P.y;
+    P.x = x; P.y = y;
+    const far = Math.hypot(x - P.x0, y - P.y0) > TAP_PX;
+    const z = this.dr.view.zoom;
+
+    if (this.mode === 'pinch') {
+      const [a, b] = [...this.pointers.values()];
+      if (!b) return;
+      const dist = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const [lo, hi] = this.zoomLimits();
+      this.dr.view.x -= (mx - this.pinch.mx) / z;
+      this.dr.view.y -= (my - this.pinch.my) / z;
+      this.dr.zoomAt(mx, my, dist / this.pinch.dist, lo, hi);
+      this.pinch = { dist, mx, my };
+      this.clampView();
+      this.dirty = true;
+      return;
+    }
+    if (e.pointerId !== this.pid) return;
+
+    if (this.mode === 'tray') {
+      const along = this.dr.portrait ? x - P.x0 : y - P.y0;
+      const across = this.dr.portrait ? P.y0 - y : P.x0 - x; // Richtung Tisch
+      if (Math.abs(along) > TAP_PX && Math.abs(along) >= Math.abs(across)) this.mode = 'tray-scroll';
+      else if (across > TAP_PX && this.trayPiece >= 0) {
+        // Teil aus der Ablage auf den Tisch ziehen
+        const [tx, ty] = this.dr.toTable(x, y);
+        this.table.takeFromTray(this.trayPiece, tx, ty);
+        this.dr.clampTrayScroll();
+        this.startDrag(this.table.group[this.trayPiece], x, y);
+        this.edge = this.edgeVector(x, y);
+        return; // Das Teil liegt schon unter dem Zeiger
+      }
+    }
+    if (this.mode === 'tray-scroll') {
+      this.dr.trayScroll = this.trayScroll0 - (this.dr.portrait ? x - P.x0 : y - P.y0);
+      this.dr.clampTrayScroll();
+      this.dirty = true;
+      return;
+    }
+    if (this.mode === 'press' && far) this.startDrag(this.hitG, x, y);
+    if ((this.mode === 'press-fixed' && far)) this.mode = 'pan';
+    if (this.mode === 'drag') {
+      this.table.move(this.dragG, dx / z, dy / z);
+      const [tx, ty] = this.dr.toTable(x, y);
+      this.dr.lift.cx = tx; this.dr.lift.cy = ty;
+      this.edge = this.edgeVector(x, y);
+      this.dirty = true;
+      return;
+    }
+    if (this.mode === 'pan') {
+      this.dr.view.x -= dx / z;
+      this.dr.view.y -= dy / z;
+      this.clampView();
+      this.dirty = true;
+    }
+  }
+
+  up(e, cancel = false) {
+    const P = this.pointers.get(e.pointerId);
+    this.pointers.delete(e.pointerId);
+    if (!P) return;
+    if (this.mode === 'pinch') { if (this.pointers.size === 0) this.mode = null; return; }
+    if (e.pointerId !== this.pid) return;
+    const tap = !cancel && performance.now() - P.t0 < TAP_MS && Math.hypot(P.x - P.x0, P.y - P.y0) <= TAP_PX;
+
+    if (this.mode === 'drag') this.finishDrag(P.x, P.y);
+    else if (this.mode === 'press' && tap) {
+      const g = this.hitG;
+      const [tx, ty] = this.dr.toTable(P.x, P.y);
+      if (this.table.drehen && this.table.rotate(g, tx, ty)) {
+        this.table.toTop(g);
+        this.afterDrop(g);
+      } else this.table.toTop(g);
+      this.dirty = true;
+    } else if (this.mode === 'tray' && tap && this.trayPiece >= 0 && this.table.drehen) {
+      // Tippen auf ein Teil in der Ablage dreht es
+      const p = this.trayPiece;
+      this.table.rot[p] = (this.table.rot[p] + 1) % this.table.steps;
+      this.dirty = true;
+      this.o.onSave();
+    }
+    this.mode = null;
+    this.edge = null;
+    this.edgeSince = 0;
+  }
+
+  wheel(e) {
+    e.preventDefault();
+    const [x, y] = this.pos(e);
+    if (this.dr.inTray(x, y)) {
+      this.dr.trayScroll += e.deltaY + e.deltaX;
+      this.dr.clampTrayScroll();
+    } else {
+      const [lo, hi] = this.zoomLimits();
+      this.dr.zoomAt(x, y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), lo, hi);
+      this.clampView();
+    }
+    this.dirty = true;
+  }
+
+  // ---------- Ziehen ----------
+
+  startDrag(g, x, y) {
+    this.mode = 'drag';
+    this.dragG = g;
+    this.table.toTop(g);
+    const [tx, ty] = this.dr.toTable(x, y);
+    this.dr.lift = { g, cx: tx, cy: ty };
+    this.dr.dropLayer();
+    this.dirty = true;
+  }
+
+  endLift() {
+    if (this.mode === 'drag') this.finishDrag(null, null);
+  }
+
+  finishDrag(x, y) {
+    const g = this.dragG;
+    this.dr.lift = null;
+    this.dr.dropLayer();
+    this.mode = null;
+    // Auf die Ablage gezogen: zurücklegen, wenn es ein loses Einzelteil ist
+    if (x !== null && this.dr.inTray(x, y) && this.table.members.get(g)?.length === 1) {
+      const along = (this.dr.portrait ? x : y) + this.dr.trayScroll;
+      const items = this.dr.trayItems();
+      const k = Math.max(0, Math.min(items.length, Math.round((along - 4) / 84)));
+      const at = k < items.length ? this.table.tray.indexOf(items[k]) : this.table.tray.length;
+      this.table.putInTray(g, at);
+      this.dirty = true;
+      this.o.onSave();
+      return;
+    }
+    this.afterDrop(g);
+  }
+
+  afterDrop(g) {
+    const r = this.table.drop(g, this.dr.view.zoom);
+    if (r.snapped || r.framed) {
+      this.dr.flash.set(r.group, performance.now() + 200);
+      if (settings.get().vibrate !== false) navigator.vibrate?.(10);
+      this.live.textContent = t('tisch.live.snap', { k: this.table.placed(), n: this.table.n });
+      setTimeout(() => { this.dirty = true; }, 210);
+    }
+    this.dirty = true;
+    this.updateHud();
+    this.o.onSave();
+    if (r.done) this.finish();
+  }
+
+  /** Fertig: Gruppe in den Rahmen schieben (spiel.md, 5.5). */
+  finish() {
+    const T = this.table;
+    const [g] = T.members.keys();
+    const x0 = T.gx[g], y0 = T.gy[g];
+    T.rot[g] = 0;
+    const t0 = performance.now(), dur = reduceMotion() || T.locked[g] ? 0 : 400;
+    this.finished = true;
+    const step = () => {
+      const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
+      const e = 1 - (1 - k) * (1 - k);
+      T.gx[g] = x0 * (1 - e); T.gy[g] = y0 * (1 - e);
+      this.dirty = true;
+      if (k < 1) requestAnimationFrame(step);
+      else {
+        T.settle();
+        this.dr.whole = true;
+        this.dr.fit(this.o.net.frame, 0.04);
+        this.dirty = true;
+        this.updateHud();
+        this.o.onSave();
+        this.o.onDone();
+      }
+    };
+    step();
+  }
+
+  edgeVector(x, y) {
+    const a = this.dr.area;
+    if (x > a.w || y > a.h) return null; // über der Ablage nicht schieben
+    const vx = x < EDGE ? -1 : x > a.w - EDGE ? 1 : 0;
+    const vy = y < EDGE ? -1 : y > a.h - EDGE ? 1 : 0;
+    if (!vx && !vy) { this.edgeSince = 0; return null; }
+    // Erst nach 300 ms am Rand schieben: Wer nur durch die Randzone zieht (etwa aus der Ablage), schiebt nicht.
+    this.edgeSince ||= performance.now();
+    return [vx, vy];
+  }
+
+  // ---------- Schleife ----------
+
+  loop(now) {
+    // Zeit läuft nur bei sichtbarem Tisch (spiel.md, 6.6)
+    const dt = now - this.lastTick;
+    this.lastTick = now;
+    if (!document.hidden && !this.paused && !this.finished && dt < 1000) {
+      const before = Math.floor(this.ms / 1000);
+      this.ms += dt;
+      if (Math.floor(this.ms / 1000) !== before) this.updateHud();
+    }
+    if (this.mode === 'drag' && this.edge && now - this.edgeSince > 300) {
+      // Ziehen an den Rand verschiebt den Tisch
+      const z = this.dr.view.zoom, v = 8 / z;
+      this.dr.view.x += this.edge[0] * v; this.dr.view.y += this.edge[1] * v;
+      this.table.move(this.dragG, this.edge[0] * v, this.edge[1] * v);
+      this.dr.lift.cx += this.edge[0] * v; this.dr.lift.cy += this.edge[1] * v;
+      this.dr.dropLayer();
+      this.dirty = true;
+    }
+    if (this.dr.flash.size) {
+      for (const [g, until] of this.dr.flash) if (until < now) { this.dr.flash.delete(g); this.dirty = true; }
+    }
+    if (this.dirty) {
+      this.dirty = false;
+      if (this.mode === 'drag' && this.dr.lift) this.dr.drawDrag();
+      else this.dr.draw();
+    }
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  updateHud() {
+    this.hud.classList.toggle('aus', this.hudHidden);
+    this.hud.textContent = this.hudHidden ? '·' : `${formatTime(this.ms)} · ${this.table.placed()} / ${this.table.n}`;
+  }
+
+  viewState() { return { ...this.dr.view }; }
+}

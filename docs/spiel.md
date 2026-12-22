@@ -374,6 +374,7 @@ Ablauf beim Loslassen:
 
 - Nur mit dem Zusatz Drehen. Startdrehung je Teil aus dem Strom `drehung`.
 - Tippen auf ein Teil dreht seine Gruppe um +90° um den Tipp-Punkt. Animation 120 ms. Das ist die einzige Art zu drehen (Entscheidung vom 22.12.2026).
+- Tippen auf ein Teil in der Ablage dreht es dort.
 - Als Tippen gilt: höchstens 250 ms Berührung und höchstens 8 CSS-px Bewegung.
 - Gruppen im Rahmen drehen sich nicht.
 
@@ -402,7 +403,7 @@ Das Spiel ist eine Seite mit Hash-Routen.
 
 - Der Tisch ist eine große Fläche. Der Rahmen liegt in der Mitte.
 - Die Ablage ist eine Leiste: im Hochformat unten, im Querformat rechts. Sie zeigt lose Teile in einer Reihe und scrollt.
-- Am Anfang liegen alle Teile in der Ablage, in zufälliger Reihenfolge aus dem Strom `lage`. Bei höchstens 50 Teilen liegen sie stattdessen verstreut um den Rahmen (Vorschlag).
+- Am Anfang liegen alle Teile in der Ablage, in zufälliger Reihenfolge aus dem Strom `lage`. Bei höchstens 50 Teilen liegen sie stattdessen verstreut um den Rahmen: auf einem Gitter mit Abstand 1,75 Teilgrößen, die Plätze nahe am Rahmen zuerst.
 - Filter der Ablage: Alle, Rand, Innen. Rand und Innen fehlen bei „Rand verborgen“.
 - Ein Teil aus der Ablage auf den Tisch ziehen legt es dort ab. Ein loses Teil auf die Ablage ziehen legt es zurück.
 - „Aufräumen“ legt alle losen Teile vom Tisch zurück in die Ablage.
@@ -416,7 +417,8 @@ Das Spiel ist eine Seite mit Hash-Routen.
 | Ein Finger auf leerem Tisch | Tisch verschieben |
 | Zwei Finger | zoomen und verschieben |
 | Doppeltipp auf leeren Tisch | Zoom auf alles |
-| Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch |
+| Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt. So schiebt das Ziehen aus der Ablage den Tisch nicht |
+| Ziehen in der Ablage | entlang der Ablage: scrollen; quer zum Tisch hin: Teil herausnehmen. Die Richtung der ersten 8 CSS-px entscheidet |
 | Langes Drücken auf Vorschaubild | Bild groß zeigen, solange der Finger liegt |
 | Wischen in der Ablage | Ablage scrollen |
 
@@ -574,7 +576,7 @@ src/render/   Teile schneiden (Web Worker), Zeichnen, Trefferprüfung
 src/image/    Bild laden, drehen, verkleinern, neu kodieren
 src/store/    IndexedDB, localStorage, truegames.progress
 src/ui/       Bildschirme, Gesten, Leiste
-src/i18n/     de.json, en.json
+src/i18n/     de.js, en.js
 src/worker.js Einstieg für Cloudflare Workers (nur statische Dateien)
 public/       Startmotive, Schriften (WOFF2), Icons, Service Worker
 lab/          Schneide-Labor: Seite zum Ansehen der Schnitte mit Startwert
@@ -604,7 +606,7 @@ docs/         spiel.md (diese Datei), architektur.md
 | Bild | EXIF-Drehung, Verkleinern, Metadaten entfernt, Mindestgröße, kaputte Datei | Playwright mit Testbildern |
 | Leistung | Ziele aus 4.4 auf Referenzgeräten | Messseite im Labor, manuell |
 | E2E | Startmotiv puzzeln (Testhilfe löst bis auf 1 Teil), Bild über `setInputFiles`, Touch-Emulation, Fortsetzen nach Neuladen | Playwright |
-| Sprachen | gleiche Schlüssel in `de.json` und `en.json`, kein fest eingebauter Text | `node --test` |
+| Sprachen | gleiche Schlüssel und Platzhalter in `de.js` und `en.js`; jeder im Code genutzte Schlüssel existiert | `node --test` |
 | Motive | Quellenliste vollständig, nur erlaubte Lizenzen, Größe je Motiv ≤ 400 KB | `node --test` |
 | Fortschritt | `truegames.progress` ist gültig nach Format v1 | Node |
 | Datenschutz | Keine Anfrage an fremde Hosts, keine Anfrage mit Bilddaten, keine Cookies | Playwright-Netzwerkprüfung |
@@ -615,7 +617,7 @@ docs/         spiel.md (diese Datei), architektur.md
 
 1. **M0** Design abgenommen, offene Fragen beantwortet. Erledigt am 22.12.2026.
 2. **M1** Schneide-Labor: Generator mit Modul-Schnittstelle (3.10) und Muster Klassisch, PRNG, Prüfung, Laborseite mit Startwert und Linienansicht, alle Generator-Tests. Erledigt am 22.12.2026. Offen: Prüfsummen in WebKit (nicht in der Testumgebung installiert).
-3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, 3 Platzhalter-Motive, Speichern und Fortsetzen.
+3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Die Änderung in `truegames-android` (2.4) ist am 22.12.2026 als eigener Branch umgesetzt.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
 6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig.
