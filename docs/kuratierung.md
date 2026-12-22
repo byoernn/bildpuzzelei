@@ -1,7 +1,7 @@
 # Kuratierung für den TrueGames-Katalog
 
 Prüfung nach `truegames-catalog/CONTRIBUTING.md` (Stand `main`, 22.12.2026).
-Geprüft am 22.12.2026 auf `https://bildpuzzelei.byoernn.workers.dev/`. Erste Prüfung mit Commit 0220fa4. Neu geprüft mit Commit 0a57a8e (Tipp, achter Erfolg). Den Commit trägt der Katalog-Eintrag als `iapCheckedVersion`.
+Geprüft am 22.12.2026 auf `https://bildpuzzelei.byoernn.workers.dev/`. Erste Prüfung mit Commit 0220fa4. Neu geprüft mit Commit 0a57a8e (Tipp, achter Erfolg) und 1d5c1b8 (Drehanimation, Töne, Schalter für Ton und Vibration). Den Commit trägt der Katalog-Eintrag als `iapCheckedVersion`.
 Der Entwurf des Eintrags liegt in [katalog/eintrag.json](katalog/eintrag.json), Bilder in [katalog/](katalog/).
 `tools/katalog-bilder.mjs` erzeugt die Bilder neu.
 
@@ -19,7 +19,7 @@ Der Entwurf des Eintrags liegt in [katalog/eintrag.json](katalog/eintrag.json), 
 
 - [x] Keine Werbung. `inGameAds: false`.
 - [x] Kein Analytics, kein Tracking, keine Cookies. Netzwerkprüfung mit Playwright auf der Live-Adresse: Beim Spielen fragt das Spiel nur `bildpuzzelei.byoernn.workers.dev` an. `connect-src 'self'` in der CSP verhindert andere Ziele.
-- [x] Keine Schriften oder Skripte von Fremd-Hosts. Das Spiel nutzt Systemschriften. `tools/katalog-bilder.mjs` bricht ab, wenn eine Anfrage an einen anderen Host geht.
+- [x] Keine Schriften, Skripte oder Audiodateien von Fremd-Hosts. Das Spiel nutzt Systemschriften und erzeugt Töne mit Web Audio. `tools/katalog-bilder.mjs` bricht ab, wenn eine Anfrage an einen anderen Host geht.
 
 ## Technik
 
@@ -27,7 +27,7 @@ Der Entwurf des Eintrags liegt in [katalog/eintrag.json](katalog/eintrag.json), 
 - [x] `offline: true`: Ein Service Worker legt alle Dateien beim ersten Start in den Cache. Test `test/e2e/offline.mjs` und Prüfung der Live-Adresse ohne Netz: Start und neues Puzzle gehen.
 - [x] `orientation: any`: Hoch- und Querformat mit eigener Anordnung der Ablage. `durationMin: 15` für ein Puzzle mit etwa 100 Teilen.
 - [x] `saveInfo` stimmt: Bilder und Puzzle liegen in IndexedDB, Einstellungen und Erfolge in `localStorage`, alles nur auf dem Gerät.
-- [x] `truegamesProgress: true`: Das Spiel schreibt `truegames.progress` v1. Eine Datei aus dem Live-Spiel nach einem gelösten Puzzle mit 100 Teilen besteht `npm run check-progress` (Stand 0a57a8e: 2 von 8 Erfolgen, 4 Werte, 1388 Byte).
+- [x] `truegamesProgress: true`: Das Spiel schreibt `truegames.progress` v1. Eine Datei aus dem Live-Spiel nach einem gelösten Puzzle mit 100 Teilen besteht `npm run check-progress` (Stand 1d5c1b8: 3 von 8 Erfolgen, 4 Werte, 1406 Byte).
 - [x] Eigene Herkunft: `bildpuzzelei.byoernn.workers.dev` (Kapitel 7.6 im Katalog).
 
 ## Inhalt und Recht
