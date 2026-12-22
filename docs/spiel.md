@@ -452,8 +452,47 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 ### 6.5 Hilfen
 
 - Vorschaubild: kleines Bild in der Leiste.
-- Tipp (Vorschlag): Das Spiel zeigt ein loses Teil und seinen Platz 2 s lang mit einem Leuchten.
+- Tipp: siehe 6.5a. Plan vom 22.12.2026, noch nicht umgesetzt.
 - Nichts davon ist begrenzt oder kostet etwas.
+
+### 6.5a Tipp (Plan, offen: Fragen T1 bis T4)
+
+Der Tipp hilft, ohne das Puzzle zu lösen. Er zeigt ein passendes Teil und seinen Platz.
+
+**Auslösen**
+
+- Knopf mit Glühbirne in der Leiste, Taste `H`.
+- Wenn der Spieler in den letzten 10 s ein Teil angefasst hat, gilt der Tipp für dieses Teil („Wo gehört es hin?“).
+- Sonst wählt das Spiel ein Teil („Was passt als Nächstes?“).
+
+**Teil wählen** (in dieser Reihenfolge)
+
+1. Nur Teile, die zum aktiven Filter passen (Rand oder Innen).
+2. Lose Teile, die an ein Teil im Rahmen grenzen. Bei leerem Rahmen: Randteile, zuerst Ecken.
+3. Unter mehreren Kandidaten: das Teil, das am nächsten an der Mitte der Ansicht liegt. Teile auf dem Tisch vor Teilen in der Ablage.
+4. Kein Kandidat aus 2: irgendein loses Teil.
+
+Die Wahl ist eine reine Funktion `hint(table, filter, focus)` in `src/table/`. So lässt sie sich mit `node --test` prüfen.
+
+**Zeigen** (2,5 s, mit `prefers-reduced-motion` ohne Pulsieren)
+
+- Das Teil leuchtet. Liegt es in der Ablage, scrollt die Ablage zu ihm.
+- Sein Platz im Rahmen zeigt den Umriss des Teils mit hellem Rand.
+- Ist das Teil gedreht (Zusatz Drehen), zeigt ein kleiner Pfeil am Teil die Drehrichtung.
+- Sind Teil oder Platz außerhalb der Ansicht, schwenkt die Ansicht sanft, bis beide sichtbar sind. Der Zoom ändert sich nur, wenn sonst nicht beide passen.
+- Die Live-Region sagt den Platz an, zum Beispiel „Reihe 3, Spalte 5“.
+
+**Zählen**
+
+- `rec.tipps` zählt die Tipps eines Puzzles. Der Ergebnis-Dialog nennt sie („mit 3 Tipps“), nur wenn es mehr als 0 sind.
+- Die Erfolge bleiben gleich (T3).
+
+**Offene Fragen an den Inhaber**
+
+- T1: Soll ein zweiter Tipp auf dasselbe Teil es auch einsetzen (Knopf „Einsetzen“ im Hinweis)? Vorschlag: nein. Der Tipp zeigt nur.
+- T2: Sollen Tipps unbegrenzt sein? Vorschlag: ja, ohne Wartezeit, passend zu „nichts kostet etwas“.
+- T3: Soll es einen Erfolg „Löse ein Puzzle mit 100 Teilen ohne Tipp“ geben? Vorschlag: ja, als achter Erfolg. Er wäre für alle bisherigen Spieler sofort erreichbar.
+- T4: Soll die Zahl der Tipps in der Anzeige beim Puzzeln stehen? Vorschlag: nein, nur im Ergebnis.
 
 ### 6.6 Anzeige beim Puzzeln
 
