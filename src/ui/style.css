@@ -199,3 +199,16 @@ legend { font-weight: 700; padding: 0 4px; }
 .diag-band button { flex: none; min-height: 28px; padding: 2px 8px; border-radius: 8px; border: 1px solid #f6efe4; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .diag-on #app { padding-top: calc(36px + env(safe-area-inset-top)); }
 .diag-on .tisch { top: calc(36px + env(safe-area-inset-top)); }
+
+/* Messseite (messen.js) */
+.messen { max-width: 640px; margin: 0 auto; padding: 16px; }
+.messen .hinweis, .messen .geraet { color: var(--muted, #888); font-size: 14px; }
+.messwerte { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+.messwerte th, .messwerte td { text-align: left; padding: 6px 4px; border-bottom: 1px solid rgba(128,128,128,.25); }
+.messwerte td:nth-child(2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.messwerte tr.gut td:last-child { color: #2e8b57; }
+.messwerte tr.ok td:last-child { color: #b8860b; }
+.messwerte tr.schlecht td:last-child { color: #c0392b; font-weight: 600; }
+.messwerte { font-size: 14px; }
+.messwerte tbody th { font-weight: 500; }
+.messwerte td:nth-child(3) { white-space: nowrap; color: var(--muted, #888); font-size: 13px; }

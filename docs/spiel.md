@@ -339,6 +339,19 @@ Das Spiel muss auf gängigen Geräten gut laufen (Entscheidung vom 22.12.2026). 
 
 Erste Messung im Labor (22.12.2026, Headless-Chromium auf einem Server, kein Referenzgerät): Netz und Schneiden in eigene Leinwände dauern bei 504 Teilen 70 + 92 ms, bei 1014 Teilen 153 + 152 ms. Messungen auf Referenzgeräten folgen in M5.
 
+**Messseite** `#/messen` (nur über die Adresse, `src/ui/messen.js`). Freigabe: Auftrag „Leistung auf echten Geräten messen“ vom 22.12.2026.
+
+- Ein Knopf startet die Messung. Sie dauert etwa eine Minute und nutzt das erste Startmotiv, nie ein eigenes Bild.
+- Schneiden: 100, 500 und 1000 Teile mit dem Worker wie im Spiel, Zeit bis zum fertig geschnittenen Puzzle.
+- Tisch: 500 Teile, alle rund um den Rahmen auf dem Tisch (schlimmster Fall). Je 4 s Verschieben der Ansicht und Ziehen eines Teils. Gemessen werden Bilder pro Sekunde, die langsamsten 5 % und die mittlere Zeichenzeit.
+- Speicher: Bitmaps und Masken der 500 Teile, dazu der JS-Speicher, wo der Browser ihn meldet (Chrome). Den ganzen Speicher der Seite kann eine Webseite nicht messen. Die Bitmaps sind der größte Teil.
+- Start: Die Seite lädt sich einmal neu und misst die Zeit bis zur fertigen Startseite. Mit Service Worker kommt alles aus dem Cache, wie beim Start ohne Netz.
+- Die Seite zeigt Werte und Ziele. Der Knopf schaltet die Diagnose ein. Die Werte gehen als Messwerte `bench.*` an die Diagnose, dazu ein Eintrag `bench.device` mit Kernen, RAM-Klasse, Bildschirm und Pixeldichte. Der Browsertyp steht im Eintrag `diag.start` des Kerns.
+
+| Gerät | Datum | Schneiden 100 / 500 / 1000 | Verschieben fps (5 %) | Ziehen fps (5 %) | Bitmaps 500 | Start | Lauf-ID |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Labor, Headless-Chromium, Pixel-7-Profil | 22.12.2026 | 372 / 731 / 1231 ms | 60 (60) | 60 (60) | 24 MB | 192 ms | – |
+
 ## 5. Zusammensetzen
 
 ### 5.1 Gruppen

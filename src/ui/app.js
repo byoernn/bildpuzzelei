@@ -15,6 +15,7 @@ import { soundOn, setSound, stats as soundStats } from './sound.js';
 import { t, initLang, setLang, lang } from '../i18n/i18n.js';
 import { diag, initDiag, diagPuzzle, diagSolved, diagImageError } from './diag.js';
 import { drawHero, dayNumber } from './hero.js';
+import { screenMessen, startMeasured } from './messen.js';
 
 const app = document.getElementById('app');
 const EXTRAS = ['drehen', 'randVerborgen', 'gleichfoermig'];
@@ -517,6 +518,7 @@ async function route() {
     else if (parts[0] === 'puzzle' && parts[1]) await screenPuzzle(parts[1]);
     else if (parts[0] === 'puzzle') await screenMine();
     else if (parts[0] === 'info') await screenInfo();
+    else if (parts[0] === 'messen') await screenMessen({ app, h, header });
     else await screenStart();
   } catch (e) {
     console.error(e);
@@ -591,4 +593,5 @@ if (!isRoot(location.hash) && history.state?.bp !== 'sub') {
 }
 
 addEventListener('hashchange', route);
-route();
+// Messseite (messen.js): nach dem Neuladen die Zeit bis zur fertigen Startseite eintragen, dann zurück zur Messseite
+route().then(() => { if (startMeasured()) location.replace(`${location.pathname}#/messen`); });

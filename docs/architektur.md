@@ -61,7 +61,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Zeichner | `src/render/draw.js` | Tisch zeichnen, Ebenen, Trefferprüfung | Seite |
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
 | Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
-| Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage, Band der Diagnose (`diag.js`) | Seite |
+| Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage, Band der Diagnose (`diag.js`), Messseite `#/messen` (`messen.js`) | Seite |
 | Kern (Kopie) | `src/vendor/truegames-core/`, `worker/vendor/truegames-core/` | `createDiag()` und Schwärzung (Seite), `handleDiag()` (Worker) aus truegames-core 0.7.2; nur durch `tools/vendor-core.mjs` geändert | Seite, Cloudflare |
 | Worker | `worker/index.js` | Route `POST /api/v1/diag` mit `handleDiag()` aus dem Kern, weiter an `truegames-diag`; alles andere liefert Cloudflare als statische Datei | Cloudflare |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
@@ -260,6 +260,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
 | Tipp | Hilfe, die ein loses Teil und seinen Platz im Rahmen kurz leuchten lässt |
 | Diagnose | Freiwilliges Erfassen technischer Einträge zur Fehlersuche; standardmäßig aus (truegames-core, `docs/diagnose.md`) |
+| Messseite | Seite `#/messen`, die die Leistungsziele (spiel.md, 4.4) auf dem eigenen Gerät misst und an die Diagnose sendet |
 | Lauf-ID | Zufällige Kennung eines Diagnoselaufs aus 10 Zeichen; steht im Band und ist die Referenz für die Auswertung |
 | Wahl | Die Gruppe, die man mit der Tastatur gewählt hat; sie hat einen gestrichelten Umriss |
 | Sperre | Einstellung, mit der ein Finger die Ansicht nicht verschiebt; Schloss in der Leiste |
