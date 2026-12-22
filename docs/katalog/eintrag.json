@@ -1,0 +1,48 @@
+{
+  "id": "bildpuzzelei",
+  "status": "active",
+  "type": "pwa",
+  "title": { "de": "Bildpuzzelei", "en": "Bildpuzzelei" },
+  "description": {
+    "de": "Ein Puzzle aus jedem Bild: Foto aus der Galerie, Kamerabild, Screenshot oder eines von 12 freien Startmotiven. Von 12 bis 1000 Teilen, jedes Mal neu geschnitten. Mit Drehen, verborgenem Rand und gleichförmigen Teilen für Kenner. Das Bild bleibt auf dem Gerät.",
+    "en": "A jigsaw puzzle from any picture: a photo from your gallery, a camera shot, a screenshot or one of 12 free starter pictures. From 12 to 1000 pieces, cut differently every time. With rotation, hidden edges and uniform pieces for experts. The picture stays on your device."
+  },
+  "tags": { "de": ["Puzzle", "Eigene Fotos", "Entspannt"], "en": ["Jigsaw", "Own photos", "Relaxing"] },
+  "categories": ["denken"],
+  "developer": { "name": "byoernn", "url": "https://github.com/byoernn" },
+  "isOwnTitle": true,
+  "icon": "assets/bildpuzzelei/icon-512.webp",
+  "cover": "assets/bildpuzzelei/cover.webp",
+  "screenshots": [
+    "assets/bildpuzzelei/1.webp",
+    "assets/bildpuzzelei/2.webp",
+    "assets/bildpuzzelei/3.webp",
+    "assets/bildpuzzelei/4.webp",
+    "assets/bildpuzzelei/5.webp"
+  ],
+  "ageRating": { "usk": 0 },
+  "durationMin": 15,
+  "orientation": "any",
+  "offline": true,
+  "inGameAds": false,
+  "iapCheckedAt": "2026-12-22",
+  "iapCheckedVersion": "COMMIT",
+  "license": null,
+  "permissionRef": null,
+  "sourceUrl": "https://github.com/byoernn/bildpuzzelei",
+  "hostedBy": "self",
+  "featured": false,
+  "addedAt": "2026-12-22",
+  "web": {
+    "url": "https://bildpuzzelei.byoernn.workers.dev/",
+    "allowedHosts": ["bildpuzzelei.byoernn.workers.dev"],
+    "storageProfile": "entry-bildpuzzelei"
+  },
+  "android": null,
+  "saveInfo": {
+    "de": "Bilder, Puzzle und Spielstand nur auf diesem Gerät (im Spiel gespeichert, nicht in TrueGames). Kein Upload.",
+    "en": "Pictures, puzzles and progress are stored on this device only (saved by the game, not by TrueGames). No upload."
+  },
+  "hasDemoOrLite": false,
+  "truegamesProgress": true
+}

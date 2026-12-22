@@ -389,6 +389,8 @@ Das Puzzle ist fertig, wenn alle Teile eine Gruppe bilden. Steht diese Gruppe ni
 
 ### 6.1 Bildschirme
 
+Der Verlauf verhält sich wie in einer App. Er hat höchstens zwei Einträge: die Startseite und den aktuellen Bildschirm. Ein Wechsel zwischen Bildschirmen ersetzt den Eintrag. „Zurück“ führt von jedem Bildschirm zur Startseite, von der Startseite aus dem Spiel. Bei einem direkten Aufruf (Lesezeichen, Neuladen) legt das Spiel die Startseite darunter.
+
 Das Spiel ist eine Seite mit Hash-Routen.
 
 | Bildschirm | Route | Inhalt |
@@ -396,7 +398,7 @@ Das Spiel ist eine Seite mit Hash-Routen.
 | Start | `#/` | Motiv des Tages groß mit Schnittlinien und einem schwebenden Teil, Knopf „Puzzeln“ · Weiterpuzzeln: bis 4 offene Puzzle als Karten mit Fortschritt · Sammlungen je Thema als Reihe zum Wischen · Meine Puzzle · Info |
 | Bild wählen | `#/bild` | Reiter Startmotive (Kacheln nach Thema) und Meine Bilder; Knöpfe „Aus Galerie“ und „Kamera“ |
 | Einstellen | `#/neu` | Bild mit Vorschau der Schnitte als Linien; Teilezahl (Knöpfe, eigene Zahl, echte Zahl); Muster (erscheint erst ab dem zweiten Muster); Zusätze und Vorlage Knifflig; „Würfeln“ für neue Schnitte; „Los“ |
-| Tisch | `#/puzzle/ID` | Rahmen, Teile, Ablage; Leiste mit Vorschaubild, Ablage-Filter, Aufräumen, Zoom auf alles, Menü mit Bild im Rahmen und Tischhintergrund (Filz, Holz, Hell); unauffällige Anzeige von Zeit und Teilen am Platz (6.6) |
+| Tisch | `#/puzzle/ID` | Rahmen, Teile, Ablage; Leiste mit Vorschaubild, Filter Rand und Innen, Aufräumen, Zoom auf alles, Menü mit Bild im Rahmen und Tischhintergrund (Filz, Holz, Hell); unauffällige Anzeige von Zeit und Teilen am Platz (6.6) |
 | Ergebnis | über dem Tisch | Zeit, Teile, Knöpfe |
 | Meine Puzzle | `#/puzzle` | laufende und fertige Puzzle mit Vorschaubild und Fortschritt in Prozent; Löschen |
 | Meine Bilder | `#/bilder` | eigene Bilder, belegter Speicher, Löschen |
@@ -415,7 +417,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 - Der Tisch ist eine große Fläche. Der Rahmen liegt in der Mitte.
 - Die Ablage ist eine Leiste: im Hochformat unten, im Querformat rechts. Sie zeigt lose Teile in einer Reihe und scrollt.
 - Am Anfang liegen alle Teile in der Ablage, in zufälliger Reihenfolge aus dem Strom `lage`. Bei höchstens 50 Teilen liegen sie stattdessen verstreut um den Rahmen: auf einem Gitter mit Abstand 1,75 Teilgrößen, die Plätze nahe am Rahmen zuerst.
-- Filter der Ablage: Alle, Rand, Innen. Rand und Innen fehlen bei „Rand verborgen“.
+- Filter: Alle, Rand, Innen. Der Filter gilt für die Ablage und für lose Einzelteile auf dem Tisch. Unpassende Teile auf dem Tisch zeichnet das Spiel blass (18 % Deckkraft). Man kann sie weiter greifen. Gruppen und Teile im Rahmen bleiben voll sichtbar. Rand und Innen fehlen bei „Rand verborgen“.
 - Ein Teil aus der Ablage auf den Tisch ziehen legt es dort ab. Ein loses Teil auf die Ablage ziehen legt es zurück.
 - „Aufräumen“ legt alle losen Teile vom Tisch zurück in die Ablage.
 
@@ -641,6 +643,6 @@ docs/         spiel.md (diese Datei), architektur.md
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
 6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig.
-7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Offen: Screenshots, Kuratierungs-Checkliste. Den Katalog-Eintrag legt die Katalog-Sitzung an.
+7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

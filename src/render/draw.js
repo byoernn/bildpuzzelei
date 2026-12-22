@@ -191,7 +191,11 @@ export class Drawer {
     const vx1 = vx0 + this.area.w / this.view.zoom, vy1 = vy0 + this.area.h / this.view.zoom;
     this.groupTransform(ctx, g, lifted);
     const flashing = (this.flash.get(g) || 0) > performance.now();
-    for (const i of T.members.get(g)) {
+    const members = T.members.get(g);
+    // Filter Rand/Innen wirkt auch auf lose Einzelteile auf dem Tisch: unpassende treten zurück (spiel.md, 6.2)
+    const dim = !lifted && this.filteredOut(g, members);
+    if (dim) { ctx.save(); ctx.globalAlpha = 0.18; }
+    for (const i of members) {
       const P = this.pieces[i];
       if (!P) continue;
       // Teile außerhalb des sichtbaren Bereichs nicht zeichnen
@@ -207,6 +211,14 @@ export class Drawer {
         ctx.restore();
       }
     }
+    if (dim) ctx.restore();
+  }
+
+  /** true, wenn g ein loses Einzelteil ist, das nicht zum Filter passt. Gruppen und Teile im Rahmen bleiben sichtbar. */
+  filteredOut(g, members = this.table.members.get(g)) {
+    const f = this.trayFilter;
+    if (f === 'alle' || members.length !== 1 || this.table.locked[g]) return false;
+    return this.net.pieces[members[0]].border !== (f === 'rand');
   }
 
   drawTray(ctx) {

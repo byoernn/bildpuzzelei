@@ -29,6 +29,30 @@ try {
   });
   assert.ok(cached.active);
   assert.ok(cached.n > 40, `Dateien im Cache: ${cached.n}`);
+  // Schneller Wechsel: Die noch ladende Startseite darf den neuen Bildschirm nicht überschreiben
+  await page.evaluate(() => { location.hash = '#/'; location.hash = '#/info'; });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => document.querySelector('main')?.className), 'info');
+  // Verlauf wie in einer App: Zurück führt zur Startseite, dann aus dem Spiel
+  {
+  const page = await ctx.newPage();
+  const link = (href) => page.evaluate((h) => { const a = document.createElement('a'); a.href = h; document.body.append(a); a.click(); a.remove(); }, href);
+  await page.goto(`${base}?sw#/`);
+  await page.waitForSelector('.held');
+  for (const h of ['#/bild', '#/info', '#/puzzle', '#/bilder']) { await link(h); await page.waitForTimeout(300); }
+  assert.equal(await page.evaluate(() => location.hash), '#/bilder');
+  await page.goBack();
+  await page.waitForSelector('main.start');
+  assert.equal(await page.evaluate(() => location.hash), '#/');
+  await page.goBack();
+  assert.ok(!page.url().includes('#/'), `Zweites Zurück verlässt die Startseite: ${page.url()}`);
+  // Direkter Aufruf eines Bildschirms: Zurück führt zur Startseite
+  await page.goto(`${base}?sw#/info`);
+  await page.waitForSelector('main.info');
+  await page.goBack();
+  await page.waitForSelector('main.start');
+  await page.close();
+  }
   const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   assert.equal(manifest.display, 'standalone');
 

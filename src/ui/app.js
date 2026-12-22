@@ -21,6 +21,11 @@ let current = null; // aktiver Bildschirm mit optionalem leave()
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const h = (html) => { app.innerHTML = html; return app; };
 
+// Jeder Seitenwechsel bekommt eine neue Nummer. Ein Bildschirm, der noch lädt, während der nächste beginnt,
+// darf danach nichts mehr zeichnen. Sonst überschreibt eine langsame Startseite den neuen Bildschirm.
+let routeTok = 0;
+const alive = () => { const tok = routeTok; return () => tok === routeTok; };
+
 function header(title, back = '#/') {
   return `<header class="kopf"><a class="zurueck" href="${back}" aria-label="${t('nav.back')}">‹</a><h1>${esc(title)}</h1></header>`;
 }
@@ -30,6 +35,7 @@ function header(title, back = '#/') {
 const MARK = `<svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 22h14c-2.6-4.4-1.6-10 6-10s8.6 5.6 6 10h14v13c4.4-2.6 10-1.6 10 6s-5.6 8.6-10 6v13H38c2.6-4.4 1.6-9-6-9s-8.6 4.6-6 9H12z"/></svg>`;
 
 async function screenStart() {
+  const live = alive();
   const list = await motive();
   const day = dayNumber();
   const daily = list[day % list.length];
@@ -38,6 +44,7 @@ async function screenStart() {
   const thumbs = await Promise.all(open.map((r) => thumbFor(r.bild)));
   const own = (await ownImages().catch(() => [])).slice(0, 8);
   const ownThumbs = await Promise.all(own.map((b) => thumbFor({ eigen: b.id })));
+  if (!live()) return;
   const themen = ['landschaft', 'tiere', 'stadt', 'kunst'];
   const title = (m) => esc(m.titel[lang] || m.titel.de);
   h(`<main class="start">
@@ -88,6 +95,7 @@ async function screenStart() {
   for (const b of app.querySelectorAll('.balken')) b.style.setProperty('--p', `${b.dataset.p}%`);
   const wrap = app.querySelector('.held-bild');
   const img = await createImageBitmap(await motivBlob(daily.id));
+  if (!live()) return;
   const draw = () => drawHero(wrap, img, day);
   draw();
   const ro = new ResizeObserver(draw);
@@ -107,9 +115,11 @@ function pickButtons() {
 }
 
 async function screenBild() {
+  const live = alive();
   const list = await motive();
   const own = await ownImages().catch(() => []);
   const ownThumbs = await Promise.all(own.map((b) => thumbFor({ eigen: b.id })));
+  if (!live()) return;
   const themen = ['landschaft', 'tiere', 'stadt', 'kunst'];
   h(`${header(t('bild.title'))}
     <main class="bild">
@@ -139,7 +149,7 @@ async function importAndOpen(file) {
   document.body.append(busy);
   try {
     const id = await importImage(file);
-    location.hash = `#/neu/eigen/${id}`;
+    go(`#/neu/eigen/${id}`);
   } catch (e) {
     console.warn(e);
     toast(e instanceof ImageError && e.code === 'small' ? t('bild.err.small') : t('bild.err.decode'));
@@ -149,6 +159,7 @@ async function importAndOpen(file) {
 // ---------- Meine Bilder ----------
 
 async function screenBilder() {
+  const live = alive();
   const own = await ownImages().catch(() => []);
   const thumbs = await Promise.all(own.map((b) => thumbFor({ eigen: b.id })));
   let est = '';
@@ -156,6 +167,7 @@ async function screenBilder() {
     const e = await navigator.storage?.estimate?.();
     if (e?.usage != null) est = t('bilder.usage', { mb: (e.usage / 1048576).toFixed(1) });
   } catch { /* egal */ }
+  if (!live()) return;
   h(`${header(t('bilder.title'))}<main class="bilder">
     <div class="kacheln">${pickButtons()}${own.map((b, i) => `
       <div class="kachel">
@@ -190,10 +202,12 @@ function drawLines(ctx, net, s) {
 }
 
 async function screenNeu(bild) {
+  const live = alive();
   h(`${header(t('neu.title'), '#/bild')}<main class="neu"><div class="lade">…</div></main>`);
   let blob;
-  try { blob = await blobFor(bild); } catch { location.hash = '#/bild'; return; }
+  try { blob = await blobFor(bild); } catch { if (live()) go('#/bild'); return; }
   const img = await createImageBitmap(blob);
+  if (!live()) return;
   const W = img.width, H = img.height;
   let crop = { x: 0, y: 0, w: W, h: H }, maxN = maxPiecesFor(W, H);
   const s0 = settings.get();
@@ -271,7 +285,7 @@ async function screenNeu(bild) {
       settings.set({ n: st.n, extras: st.extras });
       const full = crop.x === 0 && crop.y === 0 && crop.w === W && crop.h === H;
       const id = await createPuzzle(bild, full ? null : crop, crop.w, crop.h, Math.min(st.n, maxN), st.extras, st.seed);
-      location.hash = `#/puzzle/${id}`;
+      go(`#/puzzle/${id}`);
     }
   });
   input.addEventListener('change', () => { st.n = Math.max(4, Math.min(maxN, Math.round(+input.value) || 4)); render(); });
@@ -301,7 +315,9 @@ async function createPuzzle(bild, ausschnitt, w, h, n, extras, seed) {
 // ---------- Tisch ----------
 
 async function screenPuzzle(id) {
+  const live = alive();
   const rec = await db.get('puzzle', id).catch(() => null);
+  if (!live()) return;
   if (!rec) { h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.load')}</p></main>`); return; }
   settings.set({ last: id });
   h(`<div class="schneiden" role="status"><p>${t('tisch.cutting', { k: 0, n: '…' })}</p><progress max="1" value="0"></progress></div>`);
@@ -309,7 +325,7 @@ async function screenPuzzle(id) {
   let left = false;
   current = { leave() { left = true; } };
   let blob;
-  try { blob = await blobFor(rec.bild); } catch { h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.image')}</p></main>`); return; }
+  try { blob = await blobFor(rec.bild); } catch { if (live()) h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.image')}</p></main>`); return; }
   const params = { w: rec.w, h: rec.h, n: rec.n, seed: rec.seed, pattern: rec.muster, extras: rec.extras };
   const built = await buildPuzzle(blob, params, (k, n) => {
     msg.textContent = t('tisch.cutting', { k, n }); bar.max = n; bar.value = k;
@@ -404,7 +420,7 @@ function showDone(rec, view, neu = []) {
     if (b?.dataset.act === 'close') d.remove();
     if (b?.dataset.act === 'again') {
       const id = await createPuzzle(rec.bild, rec.ausschnitt, rec.w, rec.h, rec.n, rec.extras, newSeed());
-      location.hash = `#/puzzle/${id}`;
+      go(`#/puzzle/${id}`);
     }
   });
   view.root.append(d);
@@ -413,8 +429,10 @@ function showDone(rec, view, neu = []) {
 // ---------- Meine Puzzle ----------
 
 async function screenMine() {
+  const live = alive();
   const all = (await db.all('puzzle')).sort((a, b) => b.datum - a.datum);
   const thumbs = await Promise.all(all.map((r) => thumbFor(r.bild)));
+  if (!live()) return;
   h(`${header(t('mine.title'))}<main class="meine">${all.length ? `<ul>${all.map((r, i) => {
     const pct = r.total ? Math.round((100 * r.placed) / r.total) : 0;
     return `<li><a href="#/puzzle/${r.id}"><img src="${thumbs[i]}" alt="" loading="lazy">
@@ -432,7 +450,9 @@ async function screenMine() {
 // ---------- Info ----------
 
 async function screenInfo() {
+  const live = alive();
   const list = await motive();
+  if (!live()) return;
   h(`${header(t('info.title'))}<main class="info">
     <label>${t('info.lang')} <select><option value="de">Deutsch</option><option value="en">English</option></select></label>
     <h2>${t('info.privacy')}</h2><p>${t('info.privacy.text')}</p><p>${t('info.age')}</p>
@@ -449,7 +469,7 @@ async function screenInfo() {
     await db.clear();
     settings.clear();
     clearProgress();
-    location.hash = '#/';
+    go('#/');
   });
 }
 
@@ -463,6 +483,8 @@ function toast(text) {
 }
 
 async function route() {
+  routeTok += 1;
+  const live = alive();
   current?.leave?.();
   current = null;
   const parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -478,8 +500,10 @@ async function route() {
     else await screenStart();
   } catch (e) {
     console.error(e);
+    if (!live()) return;
     h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.load')}</p></main>`);
   }
+  if (!live()) return;
   // Fokus auf die Überschrift: Screenreader lesen den neuen Bildschirm, ohne sichtbaren Fokusring auf einem Knopf.
   const h1 = app.querySelector('h1');
   if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
@@ -510,5 +534,39 @@ const devHost = ['localhost', '127.0.0.1'].includes(location.hostname);
 if ('serviceWorker' in navigator && (!devHost || new URLSearchParams(location.search).has('sw'))) {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service Worker nicht registriert', e));
 }
+// ---------- Verlauf wie in einer App (spiel.md, 6.1) ----------
+// Der Verlauf hat höchstens zwei Einträge: Startseite und aktueller Bildschirm.
+// „Zurück“ führt von jedem Bildschirm zur Startseite, von dort aus dem Spiel.
+const isRoot = (hash) => /^#?\/?$/.test(hash);
+
+function go(hash) {
+  if (hash === location.hash) return;
+  if (isRoot(hash)) {
+    if (history.state?.bp === 'sub') history.back(); // hashchange zeichnet die Startseite
+    else location.replace(hash);
+  } else if (isRoot(location.hash)) {
+    history.pushState({ bp: 'sub' }, '', hash);
+    route();
+  } else {
+    history.replaceState({ bp: 'sub' }, '', hash);
+    route();
+  }
+}
+
+// Alle internen Links laufen über go()
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  go(a.getAttribute('href'));
+});
+
+// Direkter Aufruf eines Bildschirms (Lesezeichen, Neuladen): Startseite darunter legen
+if (!isRoot(location.hash) && history.state?.bp !== 'sub') {
+  const target = location.hash;
+  history.replaceState({ bp: 'root' }, '', '#/');
+  history.pushState({ bp: 'sub' }, '', target);
+}
+
 addEventListener('hashchange', route);
 route();
