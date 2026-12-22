@@ -20,24 +20,27 @@ function canUseWorker() {
 
 /**
  * Erzeugt Netz und Teile.
- * @param blob Bilddatei des Ausschnitts
+ * @param blob Bilddatei
+ * @param crop Ausschnitt { x, y, w, h } in Bildpixeln oder null
  * @param params Parameter für cut()
  * @param onProgress (fertig, gesamt) → void
  * @returns { net, pieces: Array, image: ImageBitmap (für Vorschau und Rahmen) }
  */
-export async function buildPuzzle(blob, params, onProgress = () => {}) {
-  const image = await createImageBitmap(blob);
+export async function buildPuzzle(blob, params, onProgress = () => {}, crop = null) {
+  // Ausschnitt (spiel.md, 2.3): Der Schneider bekommt nur den Ausschnitt als Bild.
+  const load = () => (crop ? createImageBitmap(blob, crop.x, crop.y, crop.w, crop.h) : createImageBitmap(blob));
+  const image = await load();
   const scale = workScale(params.w, params.h);
   if (canUseWorker()) {
-    try { return { ...(await viaWorker(blob, params, scale, onProgress)), image, scale }; }
+    try { return { ...(await viaWorker(load, params, scale, onProgress)), image, scale }; }
     catch (err) { console.warn('Worker fehlgeschlagen, schneide auf der Seite', err); }
   }
   return { ...(await onPage(image, params, scale, onProgress)), image, scale };
 }
 
-async function viaWorker(blob, params, scale, onProgress) {
+async function viaWorker(load, params, scale, onProgress) {
   worker ??= new Worker(new URL('./cut-worker.js', import.meta.url), { type: 'module' });
-  const img = await createImageBitmap(blob);
+  const img = await load();
   const id = ++seq;
   return new Promise((resolve, reject) => {
     let net = null;

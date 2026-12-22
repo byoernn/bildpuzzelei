@@ -36,7 +36,7 @@ async function run(name, ctxOpts) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
   await page.goto(base);
-  await page.click('.band .kachel >> nth=0');
+  await page.click('a.kachel[href^="#/neu/motiv/"] >> nth=0');
   await page.waitForSelector('.vorschau-gross canvas');
   await page.click('[data-n="100"]');
   await page.click('[data-act=go]');
@@ -59,9 +59,14 @@ async function run(name, ctxOpts) {
 
   // 2. Ein Nachbarteil daneben ablegen, leicht versetzt: rastet am ersten Teil ein
   const nb = await page.evaluate((p) => window.__bp.table.nb[p].find((q) => window.__bp.table.inTray[q]), info.p);
-  await page.evaluate((q) => { const t = window.__bp.table; t.takeFromTray(q, 0, 0); t.placePieceCenter(q, t.cx[q] + 400, t.cy[q] + 300); window.__bp.view.dirty = true; }, nb);
+  // Startplatz sichtbar und frei: unten links in der Tischfläche, unter der Leiste
+  const from = await page.evaluate((q) => {
+    const { table: t, view } = window.__bp, a = view.dr.area;
+    const [x, y] = view.dr.toTable(a.w * 0.2, a.h * 0.8);
+    t.takeFromTray(q, x, y); view.dirty = true;
+    return [x, y];
+  }, nb);
   await page.waitForTimeout(100);
-  const from = await page.evaluate((q) => { const t = window.__bp.table; return [t.cx[q] + 400, t.cy[q] + 300]; }, nb);
   const to = await page.evaluate((q) => { const t = window.__bp.table; return [t.cx[q] + t.d * 0.08, t.cy[q] - t.d * 0.05]; }, nb);
   await drag(page, await screenOf(page, ...from), await screenOf(page, ...to));
   s = await page.evaluate(() => ({ placed: window.__bp.table.placed() }));

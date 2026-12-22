@@ -47,8 +47,8 @@ Ein Screenshot aus dem Spiel heraus ist nicht möglich. Man macht ihn mit dem Ha
 
 ### 2.2 Bild vorbereiten
 
-1. Das Spiel liest die Datei im Web Worker mit `createImageBitmap`. Die EXIF-Drehung gilt (`imageOrientation: 'from-image'`).
-2. Das Spiel verkleinert das Bild beim Dekodieren, sodass die lange Seite höchstens 2048 px hat. Auf Geräten mit `navigator.deviceMemory` ≤ 2 sind es höchstens 1600 px.
+1. Das Spiel liest die Datei im Web Worker mit `createImageBitmap`. Die EXIF-Drehung gilt (`imageOrientation: 'from-image'`). Ohne `OffscreenCanvas` im Worker läuft alles auf der Seite.
+2. Das Spiel verkleinert das Bild in Halbierungsschritten, sodass die lange Seite höchstens 2048 px hat. Auf Geräten mit `navigator.deviceMemory` ≤ 2 sind es höchstens 1600 px.
 3. Das Spiel kodiert das Bild neu als WebP (Qualität 0,9). Fallback ist JPEG. Dabei fallen alle Metadaten weg, auch GPS-Daten.
 4. Das Spiel erzeugt ein Vorschaubild mit 256 px langer Seite.
 5. Das Spiel speichert beides in IndexedDB (Kapitel 7).
@@ -67,13 +67,16 @@ Vor dem Schneiden wählt man den Ausschnitt: den Teil des Bildes, der zum Puzzle
 - Der Ausschnitt muss mindestens 300 px an der kurzen Seite haben. Kleiner lassen die Griffe ihn nicht werden.
 - Die echte Teilezahl (3.3) rechnet mit dem Ausschnitt. Sie ändert sich beim Ziehen sofort.
 - Das Spiel speichert den Ausschnitt als `{ x, y, w, h }` in Bildpixeln beim Puzzle. Das Bild selbst bleibt unverändert. So kann man dasselbe Bild mit anderem Ausschnitt noch einmal puzzeln.
-- Der Generator bekommt nur Breite und Höhe des Ausschnitts. Der Schneider verschiebt die Bildquelle um `x, y`.
+- Der Generator bekommt nur Breite und Höhe des Ausschnitts. Der Schneider bekommt nur den Ausschnitt als Bild (`createImageBitmap(blob, x, y, w, h)`).
+- Während des Ziehens zeigt die Vorschau keine Schnittlinien. Beim Loslassen schneidet das Spiel neu und zeigt sie wieder.
+- „Frei“ setzt den Ausschnitt auf das ganze Bild zurück.
+- Auch Startmotive kann man zuschneiden.
 
 ### 2.4 Bildauswahl in der TrueGames-App
 
-Die WebView der App unterstützt die Dateiauswahl zurzeit nicht. In `feature/player/.../PlayerActivity.kt` beantwortet `Chrome.onShowFileChooser` jede Anfrage sofort mit `null`. Ein Tipp auf „Bild wählen“ tut in der App also nichts. Im normalen Browser funktioniert die Auswahl.
+Stand 22.12.2026: Die Änderung ist im Repo `truegames-android` auf dem Branch `claude/bildauswahl` umgesetzt und hat eine grüne CI. Sie ist noch nicht in `main` und noch nicht im Play Store. Bis dahin beantwortet die veröffentlichte App jede Dateiauswahl mit `null`. Ein Tipp auf „Aus Galerie“ tut in dieser App also nichts. Im normalen Browser funktioniert die Auswahl.
 
-Nötige Änderung in `truegames-android` (nicht Teil dieses Repos, wird nicht hier umgesetzt):
+Umgesetzte Änderung in `truegames-android`:
 
 1. `onShowFileChooser` nimmt die Anfrage an, wenn `acceptTypes` nur `image/*` oder konkrete Bildtypen enthält. Andere Typen beantwortet sie weiter mit `null`.
 2. Für die Galerie startet die App den Android-Photo-Picker über `ActivityResultContracts.PickVisualMedia(ImageOnly)`. Er braucht keine Berechtigung. Auf Geräten ohne eigenen Photo Picker liefert Google Play einen Ersatz bis zurück zu Android 4.4.
@@ -610,7 +613,8 @@ docs/         spiel.md (diese Datei), architektur.md
 | Nasen | Keine Nase schneidet eine andere Kante (3.7) | `node --test` |
 | Determinismus | Feste Prüfsummen des Netzes für 20 Startwerte je Muster und `gen`; gleiche Prüfsummen in Node, Chromium und WebKit | `node --test`, `tools/check-browsers.mjs` |
 | Tisch | Einrasten nur bei gleicher Drehung und Abstand unter `τ`; Ketten-Einrasten; Rahmen; Fertig-Erkennung; Laden und Speichern des Stands | `node --test` |
-| Bild | EXIF-Drehung, Verkleinern, Metadaten entfernt, Mindestgröße, kaputte Datei | Playwright mit Testbildern |
+| Bild | EXIF-Drehung, Verkleinern, Metadaten entfernt, Mindestgröße, kaputte Datei, Ziehen auf das Fenster, Ausschnitt, Löschen | `test/e2e/bild.mjs` mit Testbildern in `test/fixtures/` |
+| Ausschnitt | Seitenverhältnis, feste Ecke, Mindestgröße 300 px, im Bild | `node --test` |
 | Leistung | Ziele aus 4.4 auf Referenzgeräten | Messseite im Labor, manuell |
 | E2E | Startmotiv puzzeln (Testhilfe löst bis auf 1 Teil), Bild über `setInputFiles`, Touch-Emulation, Fortsetzen nach Neuladen | Playwright |
 | Sprachen | gleiche Schlüssel und Platzhalter in `de.js` und `en.js`; jeder im Code genutzte Schlüssel existiert | `node --test` |
@@ -625,7 +629,7 @@ docs/         spiel.md (diese Datei), architektur.md
 1. **M0** Design abgenommen, offene Fragen beantwortet. Erledigt am 22.12.2026.
 2. **M1** Schneide-Labor: Generator mit Modul-Schnittstelle (3.10) und Muster Klassisch, PRNG, Prüfung, Laborseite mit Startwert und Linienansicht, alle Generator-Tests. Erledigt am 22.12.2026. Offen: Prüfsummen in WebKit (nicht in der Testumgebung installiert).
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
-4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Die Änderung in `truegames-android` (2.4) ist am 22.12.2026 als eigener Branch umgesetzt.
+4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
 6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag.

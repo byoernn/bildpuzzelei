@@ -1,6 +1,6 @@
 // Seite mit Hash-Routen (spiel.md, 6.1).
 import { cut } from '../cut/index.js';
-import { PIECE_COUNTS, maxPiecesFor } from '../cut/layout.js';
+import { PIECE_COUNTS, maxPiecesFor, gridFor } from '../cut/layout.js';
 import { newSeed } from '../cut/rng.js';
 import { Table } from '../table/table.js';
 import { buildPuzzle, releasePieces } from '../render/pieces.js';
@@ -8,6 +8,8 @@ import { TableView, formatTime } from './table-view.js';
 import { db, newId, persistent } from '../store/db.js';
 import { settings } from '../store/settings.js';
 import { motive, motivBlob, thumbUrl } from '../image/motive.js';
+import { importImage, ownImages, blobFor, thumbFor, deleteImage, ImageError } from '../image/bilder.js';
+import { CropView, ASPECTS } from './crop.js';
 import { t, initLang, setLang, lang } from '../i18n/i18n.js';
 import { drawHero, dayNumber } from './hero.js';
 
@@ -32,6 +34,9 @@ async function screenStart() {
   const daily = list[day % list.length];
   const all = await db.all('puzzle').catch(() => []);
   const open = all.filter((r) => !r.fertig).sort((a, b) => b.datum - a.datum).slice(0, 4);
+  const thumbs = await Promise.all(open.map((r) => thumbFor(r.bild)));
+  const own = (await ownImages().catch(() => [])).slice(0, 8);
+  const ownThumbs = await Promise.all(own.map((b) => thumbFor({ eigen: b.id })));
   const themen = ['landschaft', 'tiere', 'stadt', 'kunst'];
   const title = (m) => esc(m.titel[lang] || m.titel.de);
   h(`<main class="start">
@@ -49,15 +54,22 @@ async function screenStart() {
       </a>
       ${open.length ? `<section class="reihe">
         <h2>${t('start.continue')}</h2>
-        <div class="weiter">${open.map((r) => {
+        <div class="weiter">${open.map((r, i) => {
           const pct = r.total ? Math.round((100 * r.placed) / r.total) : 0;
           return `<a class="karte" href="#/puzzle/${r.id}">
-            <img src="${thumbUrl(r.bild.motiv)}" alt="" loading="lazy">
+            <img src="${thumbs[i]}" alt="" loading="lazy">
             <span class="balken" data-p="${pct}"></span>
             <span class="karte-text"><b>${r.placed || 0} / ${r.total || r.n}</b><small>${formatTime(r.ms)}</small></span>
           </a>`;
         }).join('')}</div>
       </section>` : ''}
+      <section class="reihe eigen">
+        <h2>${t('bild.own')}</h2>
+        <div class="band">
+          ${pickButtons()}
+          ${own.map((b, i) => `<a class="kachel" href="#/neu/eigen/${b.id}"><img src="${ownThumbs[i]}" alt="" loading="lazy"><span>${new Date(b.datum).toLocaleDateString(lang)}</span></a>`).join('')}
+        </div>
+      </section>
       ${themen.map((th) => {
         const items = list.filter((m) => m.thema === th);
         if (!items.length) return '';
@@ -67,6 +79,7 @@ async function screenStart() {
       }).join('')}
       <nav class="fuss">
         <a class="knopf" href="#/puzzle">${t('start.mine')}</a>
+        <a class="knopf" href="#/bilder">${t('bilder.title')}</a>
         <a class="knopf" href="#/info">${t('start.info')}</a>
       </nav>
     </main>`);
@@ -83,11 +96,26 @@ async function screenStart() {
 
 // ---------- Bild wählen ----------
 
+/** Zwei Kacheln für Galerie und Kamera (spiel.md, 2.1). Die Dateiauswahl hängt am label. */
+function pickButtons() {
+  return `
+    <label class="kachel waehlen"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></span><span>${t('bild.gallery')}</span>
+      <input type="file" accept="image/*" data-pick hidden></label>
+    <label class="kachel waehlen"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span>${t('bild.camera')}</span>
+      <input type="file" accept="image/*" capture="environment" data-pick hidden></label>`;
+}
+
 async function screenBild() {
   const list = await motive();
+  const own = await ownImages().catch(() => []);
+  const ownThumbs = await Promise.all(own.map((b) => thumbFor({ eigen: b.id })));
   const themen = ['landschaft', 'tiere', 'stadt', 'kunst'];
   h(`${header(t('bild.title'))}
     <main class="bild">
+      <h2>${t('bild.own')}</h2>
+      <div class="kacheln">${pickButtons()}${own.map((b, i) => `
+        <a class="kachel" href="#/neu/eigen/${b.id}"><img src="${ownThumbs[i]}" alt="" loading="lazy"><span>${new Date(b.datum).toLocaleDateString(lang)}</span></a>`).join('')}</div>
+      <p class="hinweis">${t('bild.private')}</p>
       <h2>${t('bild.motive')}</h2>
       ${themen.map((th) => {
         const items = list.filter((m) => m.thema === th);
@@ -99,6 +127,50 @@ async function screenBild() {
           </a>`).join('')}</div>`;
       }).join('')}
     </main>`);
+}
+
+/** Importiert eine Datei und öffnet den Bildschirm Einstellen. */
+async function importAndOpen(file) {
+  if (!file || (file.type && !file.type.startsWith('image/'))) { toast(t('bild.err.type')); return; }
+  const busy = document.createElement('div');
+  busy.className = 'ueberlage bitte';
+  busy.innerHTML = `<div class="dialog" role="status"><p>${t('bild.preparing')}</p><progress></progress></div>`;
+  document.body.append(busy);
+  try {
+    const id = await importImage(file);
+    location.hash = `#/neu/eigen/${id}`;
+  } catch (e) {
+    console.warn(e);
+    toast(e instanceof ImageError && e.code === 'small' ? t('bild.err.small') : t('bild.err.decode'));
+  } finally { busy.remove(); }
+}
+
+// ---------- Meine Bilder ----------
+
+async function screenBilder() {
+  const own = await ownImages().catch(() => []);
+  const thumbs = await Promise.all(own.map((b) => thumbFor({ eigen: b.id })));
+  let est = '';
+  try {
+    const e = await navigator.storage?.estimate?.();
+    if (e?.usage != null) est = t('bilder.usage', { mb: (e.usage / 1048576).toFixed(1) });
+  } catch { /* egal */ }
+  h(`${header(t('bilder.title'))}<main class="bilder">
+    <div class="kacheln">${pickButtons()}${own.map((b, i) => `
+      <div class="kachel">
+        <a href="#/neu/eigen/${b.id}"><img src="${thumbs[i]}" alt=""></a>
+        <span>${b.w} × ${b.h} · ${new Date(b.datum).toLocaleDateString(lang)}</span>
+        <button type="button" class="knopf leise" data-del="${b.id}">${t('mine.delete')}</button>
+      </div>`).join('')}</div>
+    ${own.length ? '' : `<p>${t('bilder.empty')}</p>`}
+    <p class="hinweis">${est} ${t('bild.private')}</p>
+  </main>`);
+  app.querySelector('main').addEventListener('click', async (e) => {
+    const id = e.target.closest('[data-del]')?.dataset.del;
+    if (!id || !confirm(t('bilder.confirm'))) return;
+    await deleteImage(id);
+    screenBilder();
+  });
 }
 
 // ---------- Einstellen ----------
@@ -116,14 +188,13 @@ function drawLines(ctx, net, s) {
   ctx.stroke();
 }
 
-async function screenNeu(motivId) {
-  const list = await motive();
-  const m = list.find((x) => x.id === motivId);
-  if (!m) { location.hash = '#/bild'; return; }
+async function screenNeu(bild) {
   h(`${header(t('neu.title'), '#/bild')}<main class="neu"><div class="lade">…</div></main>`);
-  const blob = await motivBlob(m.id);
+  let blob;
+  try { blob = await blobFor(bild); } catch { location.hash = '#/bild'; return; }
   const img = await createImageBitmap(blob);
-  const W = img.width, H = img.height, maxN = maxPiecesFor(W, H);
+  const W = img.width, H = img.height;
+  let crop = { x: 0, y: 0, w: W, h: H }, maxN = maxPiecesFor(W, H);
   const s0 = settings.get();
   const st = {
     n: Math.min(s0.n || 100, maxN),
@@ -132,10 +203,14 @@ async function screenNeu(motivId) {
   };
   const main = app.querySelector('main');
   main.innerHTML = `
-    <div class="vorschau-gross"><canvas></canvas></div>
+    <div class="vorschau-spalte">
+      <div class="vorschau-gross"><canvas></canvas></div>
+      <div class="formate" role="group" aria-label="${t('neu.crop')}">${Object.keys(ASPECTS).map((k) => `
+        <button type="button" data-aspect="${k}" aria-pressed="${k === 'frei'}">${k === 'frei' ? t('neu.crop.free') : k}</button>`).join('')}</div>
+    </div>
     <section class="einstellungen">
       <fieldset><legend>${t('neu.count')}</legend>
-        <div class="zahlen">${PIECE_COUNTS.filter((n) => n <= maxN).map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
+        <div class="zahlen">${PIECE_COUNTS.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
         <label class="eigene">${t('neu.custom')} <input type="number" inputmode="numeric" min="4" max="${maxN}" step="1"></label>
         <p class="echt" aria-live="polite"></p>
       </fieldset>
@@ -149,23 +224,33 @@ async function screenNeu(motivId) {
       </div>
     </section>`;
   const cv = main.querySelector('canvas'), input = main.querySelector('input[type=number]');
-  main.querySelector('.vorschau-gross').style.aspectRatio = `${W} / ${H}`;
 
+  const box = main.querySelector('.vorschau-gross');
+  const cropView = new CropView(cv, img, crop, (r, final) => {
+    crop = r;
+    maxN = maxPiecesFor(r.w, r.h);
+    if (final) render(); else info();
+  });
+  // Echte Teilezahl sofort, auch beim Ziehen (spiel.md, 2.3)
+  const info = () => {
+    const n = Math.min(st.n, maxN);
+    const g = gridFor(crop.w, crop.h, n);
+    main.querySelector('.echt').textContent = t('neu.real', { n: g.n, c: g.c, r: g.r })
+      + ((navigator.deviceMemory || 4) <= 2 && g.n >= 700 ? ` ${t('neu.many')}` : '');
+    for (const b of main.querySelectorAll('[data-n]')) {
+      b.setAttribute('aria-pressed', String(+b.dataset.n === st.n));
+      b.disabled = +b.dataset.n > maxN;
+    }
+    input.max = maxN;
+    input.value = n;
+  };
   const render = () => {
-    const net = cut({ w: W, h: H, n: st.n, seed: st.seed, extras: st.extras });
-    const box = main.querySelector('.vorschau-gross').getBoundingClientRect();
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    const s = Math.min(box.width / W, (box.height || 400) / H);
-    cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr);
-    cv.style.width = `${W * s}px`; cv.style.height = `${H * s}px`;
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.drawImage(img, 0, 0, W * s, H * s);
-    drawLines(g, net, s);
-    main.querySelector('.echt').textContent = t('neu.real', { n: net.n, c: net.c, r: net.r })
-      + ((navigator.deviceMemory || 4) <= 2 && net.n >= 700 ? ` ${t('neu.many')}` : '');
-    for (const b of main.querySelectorAll('[data-n]')) b.setAttribute('aria-pressed', String(+b.dataset.n === st.n));
-    input.value = st.n;
+    const n = Math.min(st.n, maxN);
+    const net = cut({ w: crop.w, h: crop.h, n, seed: st.seed, extras: st.extras });
+    const r = box.getBoundingClientRect();
+    cropView.layout(r.width, r.height || 400);
+    cropView.draw(net);
+    info();
     for (const c of main.querySelectorAll('[data-x]')) {
       const x = c.dataset.x;
       c.checked = x === 'knifflig' ? EXTRAS.every((k) => st.extras[k]) : st.extras[x];
@@ -175,15 +260,21 @@ async function screenNeu(motivId) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.n) { st.n = +b.dataset.n; render(); }
+    else if (b.dataset.aspect) {
+      for (const x of main.querySelectorAll('[data-aspect]')) x.setAttribute('aria-pressed', String(x === b));
+      cropView.setAspect(b.dataset.aspect);
+    }
     else if (b.dataset.act === 'roll') { st.seed = newSeed(); render(); }
     else if (b.dataset.act === 'go') {
       b.disabled = true;
       settings.set({ n: st.n, extras: st.extras });
-      const id = await createPuzzle({ motiv: m.id }, W, H, st.n, st.extras, st.seed);
+      const full = crop.x === 0 && crop.y === 0 && crop.w === W && crop.h === H;
+      const id = await createPuzzle(bild, full ? null : crop, crop.w, crop.h, Math.min(st.n, maxN), st.extras, st.seed);
       location.hash = `#/puzzle/${id}`;
     }
   });
   input.addEventListener('change', () => { st.n = Math.max(4, Math.min(maxN, Math.round(+input.value) || 4)); render(); });
+  main.querySelector('.vorschau-gross').style.aspectRatio = `${W} / ${H}`;
   main.addEventListener('change', (e) => {
     const x = e.target.dataset?.x;
     if (!x) return;
@@ -192,14 +283,14 @@ async function screenNeu(motivId) {
     render();
   });
   const ro = new ResizeObserver(() => render());
-  ro.observe(main.querySelector('.vorschau-gross'));
+  ro.observe(box);
   current = { leave() { ro.disconnect(); img.close(); } };
 }
 
-async function createPuzzle(bild, w, h, n, extras, seed) {
+async function createPuzzle(bild, ausschnitt, w, h, n, extras, seed) {
   const id = newId();
   await db.put('puzzle', {
-    id, bild, ausschnitt: null, muster: 'klassisch', gen: 1, n, extras: { ...extras }, seed, w, h,
+    id, bild, ausschnitt, muster: 'klassisch', gen: 1, n, extras: { ...extras }, seed, w, h,
     stand: null, view: null, ms: 0, datum: Date.now(), fertig: false, placed: 0, total: 0,
   });
   settings.set({ last: id });
@@ -216,11 +307,12 @@ async function screenPuzzle(id) {
   const msg = app.querySelector('.schneiden p'), bar = app.querySelector('progress');
   let left = false;
   current = { leave() { left = true; } };
-  const blob = await motivBlob(rec.bild.motiv);
+  let blob;
+  try { blob = await blobFor(rec.bild); } catch { h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.image')}</p></main>`); return; }
   const params = { w: rec.w, h: rec.h, n: rec.n, seed: rec.seed, pattern: rec.muster, extras: rec.extras };
   const built = await buildPuzzle(blob, params, (k, n) => {
     msg.textContent = t('tisch.cutting', { k, n }); bar.max = n; bar.value = k;
-  });
+  }, rec.ausschnitt);
   if (left) { releasePieces(built.pieces); built.image.close?.(); return; }
   const { net, pieces, image } = built;
   let table;
@@ -300,7 +392,7 @@ function showDone(rec, view) {
     const b = e.target.closest('button');
     if (b?.dataset.act === 'close') d.remove();
     if (b?.dataset.act === 'again') {
-      const id = await createPuzzle(rec.bild, rec.w, rec.h, rec.n, rec.extras, newSeed());
+      const id = await createPuzzle(rec.bild, rec.ausschnitt, rec.w, rec.h, rec.n, rec.extras, newSeed());
       location.hash = `#/puzzle/${id}`;
     }
   });
@@ -311,9 +403,10 @@ function showDone(rec, view) {
 
 async function screenMine() {
   const all = (await db.all('puzzle')).sort((a, b) => b.datum - a.datum);
-  h(`${header(t('mine.title'))}<main class="meine">${all.length ? `<ul>${all.map((r) => {
+  const thumbs = await Promise.all(all.map((r) => thumbFor(r.bild)));
+  h(`${header(t('mine.title'))}<main class="meine">${all.length ? `<ul>${all.map((r, i) => {
     const pct = r.total ? Math.round((100 * r.placed) / r.total) : 0;
-    return `<li><a href="#/puzzle/${r.id}"><img src="${thumbUrl(r.bild.motiv)}" alt="" loading="lazy">
+    return `<li><a href="#/puzzle/${r.id}"><img src="${thumbs[i]}" alt="" loading="lazy">
         <span><b>${r.total || r.n} · ${r.fertig ? t('mine.done') : `${pct} %`}</b><small>${new Date(r.datum).toLocaleDateString(lang)} · ${formatTime(r.ms)}</small></span></a>
         <button type="button" class="knopf leise" data-del="${r.id}">${t('mine.delete')}</button></li>`;
   }).join('')}</ul>` : `<p>${t('mine.empty')}</p>`}</main>`);
@@ -364,7 +457,9 @@ async function route() {
   document.title = t('app.title');
   try {
     if (parts[0] === 'bild') await screenBild();
-    else if (parts[0] === 'neu' && parts[1] === 'motiv') await screenNeu(parts[2]);
+    else if (parts[0] === 'neu' && parts[1] === 'motiv') await screenNeu({ motiv: parts[2] });
+    else if (parts[0] === 'neu' && parts[1] === 'eigen') await screenNeu({ eigen: parts[2] });
+    else if (parts[0] === 'bilder') await screenBilder();
     else if (parts[0] === 'puzzle' && parts[1]) await screenPuzzle(parts[1]);
     else if (parts[0] === 'puzzle') await screenMine();
     else if (parts[0] === 'info') await screenInfo();
@@ -373,8 +468,27 @@ async function route() {
     console.error(e);
     h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.load')}</p></main>`);
   }
-  app.querySelector('h1, .dialog button, a')?.focus?.({ preventScroll: true });
+  // Fokus auf die Überschrift: Screenreader lesen den neuen Bildschirm, ohne sichtbaren Fokusring auf einem Knopf.
+  const h1 = app.querySelector('h1');
+  if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
 }
+
+// Dateiauswahl, Einfügen und Ziehen (spiel.md, 2.1). Nicht auf dem Tisch.
+const onTable = () => /^#\/puzzle\/./.test(location.hash);
+document.addEventListener('change', (e) => {
+  if (e.target.matches?.('input[data-pick]') && e.target.files?.[0]) { importAndOpen(e.target.files[0]); e.target.value = ''; }
+});
+document.addEventListener('paste', (e) => {
+  if (onTable()) return;
+  const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); importAndOpen(f); }
+});
+document.addEventListener('dragover', (e) => { if (!onTable() && e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  if (onTable()) return;
+  const f = e.dataTransfer?.files?.[0];
+  if (f) { e.preventDefault(); importAndOpen(f); }
+});
 
 initLang();
 addEventListener('hashchange', route);
