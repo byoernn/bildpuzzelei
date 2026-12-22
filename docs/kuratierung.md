@@ -19,6 +19,7 @@ Der Entwurf des Eintrags liegt in [katalog/eintrag.json](katalog/eintrag.json), 
 
 - [x] Keine Werbung. `inGameAds: false`.
 - [x] Kein Analytics, kein Tracking, keine Cookies. Netzwerkprüfung mit Playwright auf der Live-Adresse: Beim Spielen fragt das Spiel nur `bildpuzzelei.byoernn.workers.dev` an. `connect-src 'self'` in der CSP verhindert andere Ziele.
+- [x] Diagnose (truegames-core 0.6.0): standardmäßig aus. Nur eingeschaltet sendet das Spiel technische Einträge an `/api/v1/diag` auf der eigenen Herkunft, ohne Bilder und Namen. Test `test/e2e/diag.mjs` prüft: Ausgeschaltet geht beim ganzen Puzzle keine Anfrage dorthin.
 - [x] Keine Schriften, Skripte oder Audiodateien von Fremd-Hosts. Das Spiel nutzt Systemschriften und erzeugt Töne mit Web Audio. `tools/katalog-bilder.mjs` bricht ab, wenn eine Anfrage an einen anderen Host geht.
 
 ## Technik

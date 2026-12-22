@@ -558,6 +558,29 @@ Alle Töne entstehen im Browser mit Web Audio (`src/ui/sound.js`). Es gibt keine
 - Spitzenpegel zwischen 0,1 und 0,3 von 1. Der Test `test/e2e/ton.mjs` prüft, dass jeder Ton zwischen 0,05 und 0,5 liegt.
 - Vibration (10 ms beim Einrasten) ist getrennt abschaltbar unter Info. Der Schalter erscheint nur, wenn das Gerät vibrieren kann.
 
+### 6.8 Diagnose
+
+Gemeinsamer Baustein aller TrueGames-Spiele (truegames-core 0.6.0, `docs/diagnose.md`). Freigabe des Inhabers vom 22.12.2026.
+
+- Standardmäßig aus. Einschalten unter Info mit dem Schalter „Diagnose (zur Fehlersuche)“ oder mit `?diag=1` in der Adresse. Bei `?diag=1` fragt das Spiel einmal nach und entfernt den Parameter.
+- Solange die Diagnose läuft, zeigt ein Band oben „Diagnose aktiv · Lauf-ID“ mit „Datei speichern“ und „Beenden“. Tisch und Seiten rücken darunter. Auf schmalen Bildschirmen kürzt sich nur der Text, nie die Lauf-ID.
+- Nach 24 Stunden schaltet sich die Diagnose selbst aus. „Beenden“ löscht die Einträge im Browser.
+- Versand alle 10 s und beim Verlassen der Seite an `/api/v1/diag` beim eigenen Worker. Ohne Netz bleiben die Einträge im Browser.
+- In der TrueGames-App gehen die Einträge zusätzlich an `window.TrueGames`, wenn die App das Objekt anbietet. „Datei speichern“ übergibt sie dort an die App statt eines Downloads.
+
+Einträge (zusätzlich zu denen des Kerns: JS-Fehler, `console.error` und `console.warn`, Ladezeiten):
+
+| Ereignis | Inhalt |
+| --- | --- |
+| `puzzle.start` | Teilezahl, Muster, Zusätze, ob eigenes Bild oder Startmotiv. Kein Bild, kein Bildname, kein Motivname |
+| `metric` `puzzle.build` | Dauer vom Laden bis zum fertig geschnittenen Puzzle in ms |
+| `metric` `perf.draw`, `perf.draw.max` | Mittlere und längste Zeichenzeit je 5 s am Tisch, nur wenn gezeichnet wurde |
+| `metric` `perf.longtask` | Lange Aufgaben ab 100 ms im Hauptthread, wo der Browser sie meldet |
+| `puzzle.done` | Teilezahl, Zeit in s, Zahl der Tipps |
+| `image.error` | Fehlercode beim Laden eines eigenen Bildes (`decode`, `small`) |
+
+Das Spiel übergibt der Diagnose nie Bilder, Bilddaten, Namen von Startmotiven, Spielstände oder Eingaben.
+
 ## 7. Speichern
 
 ### 7.1 IndexedDB `bildpuzzelei`
@@ -737,7 +760,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre und Bereich erledigt am 22.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

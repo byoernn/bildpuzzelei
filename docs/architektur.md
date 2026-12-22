@@ -22,7 +22,7 @@ Beteiligte: der Inhaber (Entscheidungen, Startmotive, Freigaben), Spielende ab 1
 
 - Web-Spiel ohne Framework-Zwang. Vorschlag: reines JavaScript mit ES-Modulen, gebündelt mit Vite oder esbuild, wie in `truegames-core`.
 - Keine Laufzeit-Abhängigkeit von fremden Hosts. Schriften liegen als WOFF2 im Spiel.
-- Hosting als Cloudflare Worker nur mit statischen Dateien unter `bildpuzzelei.byoernn.workers.dev`. Jedes Spiel braucht eine eigene Herkunft (B16). Das Spiel braucht keinen Server-Code.
+- Hosting als Cloudflare Worker mit statischen Dateien unter `bildpuzzelei.byoernn.workers.dev`. Jedes Spiel braucht eine eigene Herkunft (B16). Server-Code gibt es nur für die freiwillige Diagnose (B17).
 - Content-Security-Policy als Meta-Tag in `index.html`: `default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 - Ein Repo pro Spiel, privat angelegt. Der Inhaber schaltet es öffentlich.
 - Committen, pushen und Cloudflare ändern nur auf ausdrückliche Anweisung des Inhabers.
@@ -61,7 +61,9 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Zeichner | `src/render/draw.js` | Tisch zeichnen, Ebenen, Trefferprüfung | Seite |
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
 | Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
-| Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage | Seite |
+| Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage, Band der Diagnose (`diag.js`) | Seite |
+| Kern (Kopie) | `src/vendor/truegames-core/` | `createDiag()` und Schwärzung aus truegames-core; nur durch `tools/vendor-core.mjs` geändert | Seite |
+| Worker | `worker/index.js` | Route `POST /api/v1/diag`, weiter an `truegames-diag`; alles andere liefert Cloudflare als statische Datei | Cloudflare |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
 | Seiten-Bau | `tools/build-site.mjs` | Stellt `index.html`, `src/`, `public/`, `lab/`, `sw.js` und `_headers` in `_site` zusammen | Workers Builds, GitHub Actions |
@@ -110,7 +112,10 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 
 ## 7. Verteilungssicht
 
-- Cloudflare Worker `bildpuzzelei` nur mit statischen Dateien (Workers Static Assets, Free-Plan), Adresse `https://bildpuzzelei.byoernn.workers.dev/`. Es gibt keinen Server-Code.
+- Cloudflare Worker `bildpuzzelei` mit statischen Dateien (Workers Static Assets, Free-Plan), Adresse `https://bildpuzzelei.byoernn.workers.dev/`.
+- Server-Code gibt es nur für die Diagnose (B17): `worker/index.js` beantwortet `POST /api/v1/diag`. Nur Pfade unter `/api/` laufen durch den Worker (`run_worker_first`). Alle anderen Anfragen beantwortet Cloudflare direkt aus `_site`, mit den Headern aus `_headers`.
+- Die Route prüft Typ (`application/json`) und Größe (höchstens 64 KB). Sie setzt `service.name` selbst auf `bildpuzzelei` und leitet per Service Binding `DIAG` an den Worker `truegames-diag` weiter (Entrypoint `DiagService`). Für die Begrenzung bekommt der Collector nur einen Hash aus Salz, Tag und IP-Adresse, nie die IP-Adresse selbst. Vorbild ist `diagRoute` in `truegames-core/src/server/worker.js`.
+- Ohne Binding antwortet die Route `404 diag_disabled`. Das Spiel sendet dann nicht mehr und bietet nur die Datei an.
 - Grund: Jedes Spiel braucht eine eigene Herkunft (Origin). Unter `byoernn.github.io` teilen sich alle Spiele `localStorage`, IndexedDB und den Service-Worker-Bereich. Dann überschreiben sie sich gegenseitig `truegames.progress`. Der Katalog verlangt darum eine eigene Subdomain je Spiel (`truegames-catalog`, README, Kapitel 7.6). Entscheidung des Inhabers vom 22.12.2026.
 - `wrangler.toml` beschreibt den Worker. Der Build-Befehl `node tools/build-site.mjs` stellt `_site` zusammen. Workers Builds verbindet das Repo mit Cloudflare und veröffentlicht bei jedem Push auf `main`. Die Verbindung richtet der Inhaber ein.
 - `_site/_headers` setzt echte HTTP-Header: CSP, `Referrer-Policy: no-referrer`, `Permissions-Policy` (Kamera, Mikrofon und Ort aus), `X-Content-Type-Options`, `frame-ancestors 'none'`. Für `sw.js` gilt `Cache-Control: no-cache`. Die Meta-Tags in `index.html` bleiben als zweite Sicherung.
@@ -125,7 +130,7 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 
 ### 8.1 Datenschutz
 
-- Das Spiel sendet nie Bilddaten. Es gibt keine Anfrage außer an den eigenen Host für die Assets.
+- Das Spiel sendet nie Bilddaten. Es gibt keine Anfrage außer an den eigenen Host: für die Assets und, nur bei eingeschalteter Diagnose, an `/api/v1/diag` (spiel.md, 6.8).
 - Das Neu-Kodieren entfernt EXIF-Daten mit GPS-Ort, Gerät und Zeit.
 - Keine Cookies, keine Analytics.
 - Der Datenschutzhinweis unter Info sagt: Bilder und Puzzle liegen nur in diesem Browser. „Daten löschen“ entfernt alles.
@@ -182,6 +187,7 @@ Siehe [spiel.md](spiel.md), Kapitel 6.
 | B13 | 22.12.2026 | Drehen nur per Tippen | Einfach; Entscheidung des Inhabers | Drehen mit zwei Fingern |
 | B14 | 22.12.2026 | Kamera über die Dateiauswahl des Systems | Keine Kamera-Berechtigung im Spiel nötig | `getUserMedia` |
 | B15 | 22.12.2026 | Hosting auf GitHub Pages. Abgelöst durch B16 | Das Spiel braucht keinen Server; Cloudflare nur für Spiele mit Server. Entscheidung des Inhabers | Cloudflare Workers mit statischen Assets |
+| B17 | 22.12.2026 | Gemeinsame Diagnose aus truegames-core 0.6.0; Worker-Route `/api/v1/diag` mit Service Binding an `truegames-diag`; Client als Kopie in `src/vendor/` | Gleicher Baustein in allen Spielen; Kopie statt npm-Paket, damit Workers Builds ohne Zugriff auf GitHub baut. Freigabe des Inhabers | Eigene Diagnose; Kern als npm-Abhängigkeit |
 | B16 | 22.12.2026 | Hosting als Cloudflare Worker mit statischen Dateien, `bildpuzzelei.byoernn.workers.dev` | Eigene Herkunft je Spiel: Unter `byoernn.github.io` überschreiben sich die Spiele `truegames.progress`. Der Katalog verlangt eine eigene Subdomain. Entscheidung des Inhabers für alle Spiele | GitHub Pages mit eigener Domain (keine Domain vorhanden) |
 
 ## 10. Qualitätsanforderungen
@@ -252,6 +258,8 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
 | Tipp | Hilfe, die ein loses Teil und seinen Platz im Rahmen kurz leuchten lässt |
+| Diagnose | Freiwilliges Erfassen technischer Einträge zur Fehlersuche; standardmäßig aus (truegames-core, `docs/diagnose.md`) |
+| Lauf-ID | Zufällige Kennung eines Diagnoselaufs aus 10 Zeichen; steht im Band und ist die Referenz für die Auswertung |
 | Wahl | Die Gruppe, die man mit der Tastatur gewählt hat; sie hat einen gestrichelten Umriss |
 | Sperre | Einstellung, mit der ein Finger die Ansicht nicht verschiebt; Schloss in der Leiste |
 | Bereich | Feld eines Rasters über dem Bild (2 × 2 bis 4 × 4); gewählt filtert er Ablage und Tipp |

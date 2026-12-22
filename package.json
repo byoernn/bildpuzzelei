@@ -1,6 +1,6 @@
 {
   "name": "bildpuzzelei",
-  "version": "0.0.1",
+  "version": "0.9.0",
   "private": true,
   "description": "Puzzle aus jedem Bild, offline, ohne Upload",
   "type": "module",
@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "lab": "node tools/serve.mjs",
-    "e2e": "node test/e2e/play.mjs && node test/e2e/bild.mjs && node test/e2e/offline.mjs && node test/e2e/tipp.mjs && node test/e2e/ton.mjs && node test/e2e/tastatur.mjs && node test/e2e/bereich.mjs"
+    "e2e": "node test/e2e/play.mjs && node test/e2e/bild.mjs && node test/e2e/offline.mjs && node test/e2e/tipp.mjs && node test/e2e/ton.mjs && node test/e2e/tastatur.mjs && node test/e2e/bereich.mjs && node test/e2e/diag.mjs"
   },
   "engines": { "node": ">=20" }
 }

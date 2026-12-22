@@ -13,6 +13,7 @@ import { CropView, ASPECTS } from './crop.js';
 import { ensureProgress, solved, clearProgress } from '../store/progress.js';
 import { soundOn, setSound, stats as soundStats } from './sound.js';
 import { t, initLang, setLang, lang } from '../i18n/i18n.js';
+import { diag, initDiag, diagPuzzle, diagSolved, diagImageError } from './diag.js';
 import { drawHero, dayNumber } from './hero.js';
 
 const app = document.getElementById('app');
@@ -153,6 +154,7 @@ async function importAndOpen(file) {
     go(`#/neu/eigen/${id}`);
   } catch (e) {
     console.warn(e);
+    diagImageError(e instanceof ImageError ? e.code : 'other');
     toast(e instanceof ImageError && e.code === 'small' ? t('bild.err.small') : t('bild.err.decode'));
   } finally { busy.remove(); }
 }
@@ -328,11 +330,13 @@ async function screenPuzzle(id) {
   let blob;
   try { blob = await blobFor(rec.bild); } catch { if (live()) h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.image')}</p></main>`); return; }
   const params = { w: rec.w, h: rec.h, n: rec.n, seed: rec.seed, pattern: rec.muster, extras: rec.extras };
+  const tb = performance.now();
   const built = await buildPuzzle(blob, params, (k, n) => {
     msg.textContent = t('tisch.cutting', { k, n }); bar.max = n; bar.value = k;
   }, rec.ausschnitt);
   if (left) { releasePieces(built.pieces); built.image.close?.(); return; }
   const { net, pieces, image } = built;
+  diagPuzzle({ n: net.pieces.length, muster: rec.muster, extras: rec.extras, eigen: !!rec.bild.eigen, ms: performance.now() - tb });
   let table;
   try { table = new Table(net, { drehen: rec.extras.drehen, seed: rec.seed }, rec.stand || undefined); }
   catch { table = new Table(net, { drehen: rec.extras.drehen, seed: rec.seed }); }
@@ -360,6 +364,7 @@ async function screenPuzzle(id) {
       if (!rec.gezaehlt) {
         rec.gezaehlt = true;
         neu = solved({ n: table.n, eigen: !!rec.bild.eigen, extras: rec.extras, tipps: rec.tipps || 0 });
+        diagSolved({ n: table.n, ms: view.ms, tipps: rec.tipps || 0 });
         save();
       }
       showDone(rec, view, neu);
@@ -462,6 +467,9 @@ async function screenInfo() {
     <label class="schalter"><input type="checkbox" data-set="ton" ${soundOn() ? 'checked' : ''}> <span><b>${t('info.sound')}</b><small>${t('info.sound.hint')}</small></span></label>
     ${'vibrate' in navigator ? `<label class="schalter"><input type="checkbox" data-set="vibrate" ${settings.get().vibrate !== false ? 'checked' : ''}> <span><b>${t('info.vibrate')}</b><small>${t('info.vibrate.hint')}</small></span></label>` : ''}
     <h2>${t('info.privacy')}</h2><p>${t('info.privacy.text')}</p><p>${t('info.age')}</p>
+    <h2>${t('diag.title')}</h2>
+    <label class="schalter"><input type="checkbox" id="diag-toggle" ${diag.active ? 'checked' : ''}> <span><b>${t('diag.toggle')}</b><small>${t('diag.hint')}</small></span></label>
+    <p class="hinweis">${t('info.privacy.diag')}</p>
     <h2>${t('info.sources')}</h2>
     <ul class="quellen">${list.map((m) => `<li><b>${esc(m.titel[lang] || m.titel.de)}</b> – ${esc(m.urheber)}.
       ${t('info.license')}: ${esc(m.lizenz)}${m.hinweis ? ` (${esc(m.hinweis)})` : ''}. <a href="${esc(m.quelle)}" rel="noopener noreferrer" target="_blank">${esc(new URL(m.quelle).hostname)}</a></li>`).join('')}</ul>
@@ -471,6 +479,7 @@ async function screenInfo() {
   sel.value = lang;
   sel.addEventListener('change', () => { setLang(sel.value); screenInfo(); });
   app.querySelector('[data-set=ton]').addEventListener('change', (e) => setSound(e.target.checked));
+  app.querySelector('#diag-toggle').addEventListener('change', (e) => { if (e.target.checked) diag.start(); else diag.stop(); });
   app.querySelector('[data-set=vibrate]')?.addEventListener('change', (e) => {
     settings.set({ vibrate: e.target.checked });
     if (e.target.checked) navigator.vibrate?.(10);
@@ -539,6 +548,8 @@ document.addEventListener('drop', (e) => {
 
 initLang();
 ensureProgress();
+// Diagnose: Band und ?diag=1. Auf der Info-Seite den Schalter nachziehen.
+initDiag(() => { if (location.hash.startsWith('#/info')) route(); });
 // Service Worker für den Start ohne Netz (architektur.md, 8.4)
 // Auf localhost nur mit ?sw, sonst sieht man beim Entwickeln alte Dateien aus dem Cache.
 const devHost = ['localhost', '127.0.0.1'].includes(location.hostname);

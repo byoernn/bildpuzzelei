@@ -1,12 +1,22 @@
-# Cloudflare Worker nur mit statischen Dateien (Free-Plan), kein Server-Code (architektur.md, Kapitel 7).
+# Cloudflare Worker (Free-Plan): statische Dateien plus die Route /api/v1/diag (architektur.md, Kapitel 7).
 # Eigene Herkunft je Spiel: https://bildpuzzelei.byoernn.workers.dev/
-# Deploy über Workers Builds, verbunden durch den Inhaber.
+# Deploy über Workers Builds, verbunden durch den Inhaber. Kein Geheimnis nötig.
 name = "bildpuzzelei"
+main = "worker/index.js"
 compatibility_date = "2025-12-01"
 workers_dev = true
 
 [build]
 command = "node tools/build-site.mjs"
 
+# Nur /api/* läuft durch den Worker. Alle anderen Anfragen liefert Cloudflare direkt aus _site, mit _headers.
 [assets]
 directory = "./_site"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Diagnose: weiter an truegames-diag (truegames-core/docs/diagnose.md, 6.1)
+[[services]]
+binding = "DIAG"
+service = "truegames-diag"
+entrypoint = "DiagService"

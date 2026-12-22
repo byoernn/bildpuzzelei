@@ -5,6 +5,7 @@ import { settings } from '../store/settings.js';
 import { hint, placeOf } from '../table/hint.js';
 import { unlock, play } from './sound.js';
 import { gridSize, regionMask, regionRect } from '../table/region.js';
+import { diagDrawTimer } from './diag.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -64,6 +65,7 @@ export class TableView {
 
     const { fokus, ...v } = o.view || {};
     this.lockOn = settings.get().lock === true;
+    this.drawTime = diagDrawTimer();
     this.fokus0 = fokus;
     this.setupPreview();
     this.bind();
@@ -709,8 +711,10 @@ export class TableView {
     }
     if (this.dirty) {
       this.dirty = false;
+      const d0 = performance.now();
       if (this.mode === 'drag' && this.dr.lift) this.dr.drawDrag();
       else this.dr.draw();
+      this.drawTime(performance.now() - d0);
     }
     this.raf = requestAnimationFrame(this.loop);
   }

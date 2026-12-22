@@ -190,3 +190,12 @@ legend { font-weight: 700; padding: 0 4px; }
 
 .erfolg { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--bg2); }
 .leiste .tipp svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+
+/* Diagnose-Band (spiel.md, 6.8): oben, solange die Diagnose läuft. Tisch und Seiten rücken darunter. */
+.diag-band { position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: 36px; padding-top: env(safe-area-inset-top); display: flex; gap: 8px; align-items: center; justify-content: center;
+  padding-left: 8px; padding-right: 8px; background: #1f1b17; color: #f6efe4; font-size: 13px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.diag-band .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.diag-band .run { flex: none; margin-left: -4px; letter-spacing: .04em; }
+.diag-band button { flex: none; min-height: 28px; padding: 2px 8px; border-radius: 8px; border: 1px solid #f6efe4; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.diag-on #app { padding-top: calc(36px + env(safe-area-inset-top)); }
+.diag-on .tisch { top: calc(36px + env(safe-area-inset-top)); }
