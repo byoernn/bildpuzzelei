@@ -27,6 +27,7 @@ function cached(files) {
 export function swSource() {
   const files = precacheFiles();
   const h = createHash('sha256');
+  h.update(readFileSync(new URL('sw.js', root))); // auch eine Änderung am Service Worker selbst ergibt eine neue Version
   for (const f of files) { h.update(f); h.update(readFileSync(new URL(f, root))); }
   const version = h.digest('hex').slice(0, 12);
   const src = readFileSync(new URL('sw.js', root), 'utf8');

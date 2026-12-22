@@ -146,7 +146,7 @@ Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotiv
 
 - `sw.js` liegt neben `index.html`. Sein Geltungsbereich ist also das ganze Spiel, auch unter einem Unterpfad.
 - `tools/sw-build.mjs` schreibt beim Build die Vorab-Liste in `sw.js`: `./` (die Startseite), `manifest.webmanifest`, alles unter `src/` und `public/`. Das Labor gehört nicht dazu.
-- Die Cache-Version ist eine Prüfsumme über alle Dateien der Vorab-Liste. Jede Änderung einer Datei ändert also `sw.js`. Der Browser installiert dann die neue Version.
+- Die Cache-Version ist eine Prüfsumme über `sw.js` und alle Dateien der Vorab-Liste. Jede Änderung einer Datei ändert also `sw.js`. Der Browser installiert dann die neue Version.
 - Beim Installieren lädt der Service Worker alle Dateien mit `cache: 'reload'`. So mischt er keine alten Dateien aus dem HTTP-Cache mit neuen.
 - Die neue Version wartet, bis kein Fenster des Spiels mehr offen ist (kein `skipWaiting`). So laufen nie alte und neue Module gemischt. Danach löscht sie die alten Caches.
 - Anfragen beantwortet er zuerst aus dem Cache, sonst aus dem Netz. Jeder Seitenaufruf bekommt die Startseite `./`, auch mit `?test`.
