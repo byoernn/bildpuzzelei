@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schneide-Labor – Bildpuzzelei</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header>
+  <h1>Schneide-Labor</h1>
+  <p>Nur für die Entwicklung (M1). Zeigt die Schnitte des Generators mit Startwert.</p>
+</header>
+<main>
+  <section class="controls" aria-label="Einstellungen">
+    <label>Bild <input type="file" id="file" accept="image/*"></label>
+    <button id="sample" type="button">Beispielbild</button>
+    <fieldset id="counts"><legend>Teilezahl</legend></fieldset>
+    <label>Eigene Zahl <input type="number" id="n" min="4" max="1000" value="100"></label>
+    <fieldset><legend>Zusätze</legend>
+      <label><input type="checkbox" id="randVerborgen"> Rand verborgen</label>
+      <label><input type="checkbox" id="gleichfoermig"> Gleichförmig</label>
+    </fieldset>
+    <label>Startwert <input type="number" id="seed" min="0" max="4294967295"></label>
+    <button id="roll" type="button">Würfeln</button>
+    <fieldset><legend>Ansicht</legend>
+      <label><input type="radio" name="view" value="lines" checked> Linien</label>
+      <label><input type="radio" name="view" value="pieces"> Teile auseinander</label>
+    </fieldset>
+    <button id="bench" type="button">Leistung messen</button>
+  </section>
+  <section class="stage">
+    <canvas id="cv" aria-label="Bild mit Schnittlinien"></canvas>
+    <pre id="info" aria-live="polite"></pre>
+  </section>
+</main>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

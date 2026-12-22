@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; --bg: #f3f1ed; --ink: #1b1917; --acc: #c8371e; --panel: #fff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #171513; --ink: #ece7e1; --panel: #221f1c; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+header { padding: 12px 16px 0; } h1 { margin: 0; font-size: 22px; } header p { margin: 2px 0 0; opacity: .75; }
+main { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 16px; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+.controls { display: flex; flex-direction: column; gap: 10px; background: var(--panel); padding: 12px; border-radius: 8px; }
+fieldset { border: 1px solid #8884; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+#counts button { min-width: 48px; }
+button, input[type=number] { font: inherit; padding: 8px 10px; min-height: 40px; border-radius: 6px; border: 1px solid #8886; background: var(--bg); color: var(--ink); }
+button[aria-pressed=true] { background: var(--acc); color: #fff; border-color: var(--acc); }
+.stage { min-width: 0; }
+canvas { width: 100%; height: auto; display: block; background: #0002; border-radius: 6px; touch-action: none; }
+pre { white-space: pre-wrap; background: var(--panel); padding: 10px; border-radius: 6px; font-size: 13px; }

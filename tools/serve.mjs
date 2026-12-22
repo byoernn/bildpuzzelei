@@ -1,0 +1,20 @@
+// Kleiner Server für die Entwicklung: liefert das Repo statisch aus. Aufruf: npm run lab
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const root = new URL('..', import.meta.url).pathname;
+const port = Number(process.env.PORT) || 8080;
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
+  '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+
+createServer(async (req, res) => {
+  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  if (path.endsWith('/')) path += 'index.html';
+  try {
+    const body = await readFile(join(root, path));
+    res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream',
+      'Content-Security-Policy': "default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'" });
+    res.end(body);
+  } catch { res.writeHead(404); res.end('Nicht gefunden'); }
+}).listen(port, () => console.log(`Labor: http://localhost:${port}/lab/`));

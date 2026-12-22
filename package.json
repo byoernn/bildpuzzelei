@@ -1,0 +1,13 @@
+{
+  "name": "bildpuzzelei",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Puzzle aus jedem Bild, offline, ohne Upload",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "lab": "node tools/serve.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

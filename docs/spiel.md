@@ -141,7 +141,7 @@ Die Auswahl zeigt die Zahlen als Knöpfe. Wörter wie „Leicht“ oder „Schwe
 
 1. Für jedes `c` von 2 bis `N` prüft der Generator drei Werte für `r`: `⌊N/c⌋`, `⌈N/c⌉` und `round(c·H/W)`. Es gilt `r ≥ 2`.
 2. Seitenverhältnis eines Teils: `q = (W/c) / (H/r)`. Erlaubt ist `0,8 ≤ q ≤ 1,25`.
-3. Kosten: `|ln q| + 3·|ln(c·r/N)|`. Die kleinsten Kosten gewinnen.
+3. Kosten: `|ln q| + 3·|ln(c·r/N)|`. Die kleinsten Kosten gewinnen. Bei Gleichstand gewinnt die Lösung mit `c·r` näher an `N`. Der Code vergleicht dafür das gleichwertige Produkt `Q·K³` mit `Q = max(q, 1/q)` und `K = max(c·r/N, N/(c·r))`, ohne Logarithmus (3.2).
 4. Das Spiel zeigt die echte Zahl an: „Du bekommst 99 Teile (11 × 9).“ Auch gekaufte Puzzle haben selten genau die Zahl auf der Schachtel im Raster.
 
 Geprüfte Beispiele (Wegwerf-Prototyp vom 22.12.2026):
@@ -151,7 +151,7 @@ Geprüfte Beispiele (Wegwerf-Prototyp vom 22.12.2026):
 | 2048 × 1536 (4:3) | 4×3 = 12 | 6×4 = 24 | 8×6 = 48 | 11×9 = 99 | 17×12 = 204 | 20×15 = 300 | 26×19 = 494 | 37×27 = 999 |
 | 1536 × 2048 (3:4) | 3×4 = 12 | 4×6 = 24 | 6×8 = 48 | 9×11 = 99 | 12×17 = 204 | 15×20 = 300 | 19×26 = 494 | 27×37 = 999 |
 | 2048 × 1152 (16:9) | 5×3 = 15 | 6×4 = 24 | 10×5 = 50 | 14×7 = 98 | 18×11 = 198 | 23×13 = 299 | 30×17 = 510 | 42×24 = 1008 |
-| 2048 × 2048 (1:1) | 4×4 = 16 | 5×5 = 25 | 7×7 = 49 | 10×10 = 100 | 14×14 = 196 | 17×17 = 289 | 22×23 = 506 | 31×32 = 992 |
+| 2048 × 2048 (1:1) | 3×3 = 9 | 5×5 = 25 | 7×7 = 49 | 10×10 = 100 | 14×14 = 196 | 17×17 = 289 | 22×23 = 506 | 31×32 = 992 |
 | 2048 × 945 (Screenshot quer) | 5×2 = 10 | 8×3 = 24 | 10×5 = 50 | 14×7 = 98 | 20×10 = 200 | 25×12 = 300 | 33×15 = 495 | 47×21 = 987 |
 
 Später, mit weiteren Mustern:
@@ -227,8 +227,8 @@ Der Generator prüft jede Kante, sobald sie ihr Profil hat:
 
 1. Er zerlegt die Kante in einen Linienzug, 12 Punkte pro Bézier-Segment.
 2. Er prüft den Linienzug auf Schnitt mit allen schon fertigen Kanten in der Nähe. Ein Raster-Index über das Bild findet die Nachbarn schnell.
-3. Er prüft, ob die Nase im Nachbarteil bleibt: Ihr Kopf muss mindestens `0,1·d` Abstand zu den anderen Kanten des Nachbarteils haben.
-4. Wenn eine Prüfung scheitert, zieht der Generator neue Parameter. Nach 4 Versuchen verkleinert er `t` jeweils um 25 %. Nach 8 Versuchen bekommt die Kante eine flache Welle ohne Nase (Profil Wellig mit kleiner Höhe, im Modul Klassisch enthalten). Im Muster Klassisch ist das sehr selten, weil die Knoten nur wenig verschoben sind.
+3. Er prüft den Abstand: Jeder Punkt der Kante muss mindestens `0,1·d` von fremden Kanten entfernt sein. So bleibt jede Nase im Nachbarteil. Ausnahme: In einem Kreis mit Radius `0,24·d` um die beiden Knoten treffen sich Kanten gewollt. Dort zählt nur der echte Schnitt.
+4. Wenn eine Prüfung scheitert, zieht der Generator neue Parameter. Nach 4 Versuchen verkleinert er `t` jeweils um 25 %. Nach 8 Versuchen bekommt die Kante eine flache Welle ohne Nase (Profil Wellig mit kleiner Höhe, im Modul Klassisch enthalten). Im Muster Klassisch ist das sehr selten, weil die Knoten nur wenig verschoben sind. Messung vom 22.12.2026: 200 Puzzle mit 300 Teilen, 0,2 % der Kanten brauchen einen zweiten Versuch, keine flache Welle.
 
 Alle Wiederholungen ziehen aus demselben Strom. Das Ergebnis bleibt darum deterministisch.
 
@@ -331,6 +331,8 @@ Das Spiel muss auf gängigen Geräten gut laufen (Entscheidung vom 22.12.2026). 
 | Ziehen bei 500 Teilen | mindestens 30 fps | 60 fps |
 | Speicher der Seite | unter 200 MB | unter 300 MB |
 | Start ohne Netz bis Startbildschirm | unter 2 s | unter 1 s |
+
+Erste Messung im Labor (22.12.2026, Headless-Chromium auf einem Server, kein Referenzgerät): Netz und Schneiden in eigene Leinwände dauern bei 504 Teilen 70 + 92 ms, bei 1014 Teilen 153 + 152 ms. Messungen auf Referenzgeräten folgen in M5.
 
 ## 5. Zusammensetzen
 
@@ -591,9 +593,9 @@ docs/         spiel.md (diese Datei), architektur.md
 | --- | --- | --- |
 | Raster | Tabelle aus 3.3 für 5 Seitenverhältnisse und 6 Teilezahlen; `q` im erlaubten Bereich; Untergrenze 40 px | `node --test` |
 | Netz | Jede innere Kante gehört zu genau 2 Teilen, jede Randkante zu 1; jeder Umriss ist geschlossen | `node --test` |
-| Form | Kein Umriss schneidet sich selbst; Summe der Teilflächen = Puzzlefläche ± 0,1 %; kleinstes Teil ≥ 30 % der mittleren Fläche | `node --test`, 1000 Startwerte je Muster |
+| Form | Kein Umriss schneidet sich selbst; Summe der Teilflächen = Puzzlefläche ± 0,0001 % (mit Rand verborgen ± 5 %, weil Randnasen über die Puzzlefläche hinausgehen); kleinstes Teil ≥ 30 % der mittleren Fläche | `node --test`, 1000 Startwerte je Muster |
 | Nasen | Keine Nase schneidet eine andere Kante (3.7) | `node --test` |
-| Determinismus | Feste Prüfsummen des Netzes für 20 Startwerte je Muster und `gen`; gleiche Prüfsummen in Node, Chromium und WebKit | `node --test`, Playwright |
+| Determinismus | Feste Prüfsummen des Netzes für 20 Startwerte je Muster und `gen`; gleiche Prüfsummen in Node, Chromium und WebKit | `node --test`, `tools/check-browsers.mjs` |
 | Tisch | Einrasten nur bei gleicher Drehung und Abstand unter `τ`; Ketten-Einrasten; Rahmen; Fertig-Erkennung; Laden und Speichern des Stands | `node --test` |
 | Bild | EXIF-Drehung, Verkleinern, Metadaten entfernt, Mindestgröße, kaputte Datei | Playwright mit Testbildern |
 | Leistung | Ziele aus 4.4 auf Referenzgeräten | Messseite im Labor, manuell |
@@ -608,7 +610,7 @@ docs/         spiel.md (diese Datei), architektur.md
 ## 11. Meilensteine
 
 1. **M0** Design abgenommen, offene Fragen beantwortet. Erledigt am 22.12.2026.
-2. **M1** Schneide-Labor: Generator mit Modul-Schnittstelle (3.10) und Muster Klassisch, PRNG, Prüfung, Laborseite mit Startwert und Linienansicht, alle Generator-Tests.
+2. **M1** Schneide-Labor: Generator mit Modul-Schnittstelle (3.10) und Muster Klassisch, PRNG, Prüfung, Laborseite mit Startwert und Linienansicht, alle Generator-Tests. Erledigt am 22.12.2026. Offen: Prüfsummen in WebKit (nicht in der Testumgebung installiert).
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, 3 Platzhalter-Motive, Speichern und Fortsetzen.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Die Änderung in `truegames-android` (2.4) ist am 22.12.2026 als eigener Branch umgesetzt.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.

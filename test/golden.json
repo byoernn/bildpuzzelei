@@ -1,0 +1,22 @@
+{
+  "klassisch gen1 2048x1536 n12 s0 {}": "8d99b947",
+  "klassisch gen1 1536x2048 n300 s2654435761 {\"randVerborgen\":true}": "c02d9eaf",
+  "klassisch gen1 2048x1152 n49 s1013904226 {\"gleichfoermig\":true}": "71710c5b",
+  "klassisch gen1 2048x2048 n1000 s3668339987 {}": "1166dc75",
+  "klassisch gen1 2048x945 n100 s2027808452 {}": "cd07dd03",
+  "klassisch gen1 2048x1536 n12 s387276917 {\"randVerborgen\":true}": "ebfc47f1",
+  "klassisch gen1 1536x2048 n300 s3041712678 {\"gleichfoermig\":true}": "1f256c68",
+  "klassisch gen1 2048x1152 n49 s1401181143 {}": "139b6c06",
+  "klassisch gen1 2048x2048 n1000 s4055616904 {}": "7ef5506e",
+  "klassisch gen1 2048x945 n100 s2415085369 {\"randVerborgen\":true}": "6d5f527b",
+  "klassisch gen1 2048x1536 n12 s774553834 {\"gleichfoermig\":true}": "b9bd8e7b",
+  "klassisch gen1 1536x2048 n300 s3428989595 {}": "8fabfde6",
+  "klassisch gen1 2048x1152 n49 s1788458060 {}": "5ba95dfa",
+  "klassisch gen1 2048x2048 n1000 s147926525 {\"randVerborgen\":true}": "ecb86d62",
+  "klassisch gen1 2048x945 n100 s2802362286 {\"gleichfoermig\":true}": "7550d866",
+  "klassisch gen1 2048x1536 n12 s1161830751 {}": "eb135e6c",
+  "klassisch gen1 1536x2048 n300 s3816266512 {}": "dfb074ad",
+  "klassisch gen1 2048x1152 n49 s2175734977 {\"randVerborgen\":true}": "7afa0912",
+  "klassisch gen1 2048x2048 n1000 s535203442 {\"gleichfoermig\":true}": "a6bd1036",
+  "klassisch gen1 2048x945 n100 s3189639203 {}": "f833df5c"
+}
