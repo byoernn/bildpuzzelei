@@ -1,7 +1,8 @@
 # Cloudflare Worker (Free-Plan): statische Dateien plus die Route /api/v1/diag (architektur.md, Kapitel 7).
 # Eigene Herkunft je Spiel: https://bildpuzzelei.byoernn.workers.dev/
 # Deploy über Workers Builds, verbunden durch den Inhaber.
-# Secret TG_SALT (Salz für den IP-Hash der Diagnose) setzt nur der Inhaber in Cloudflare. Es steht nie hier.
+# Secret TG_SALT (Salz für den IP-Hash der Diagnose) liegt nur in Cloudflare (gesetzt am 22.12.2026). Es steht nie hier.
+# Neu setzen nur auf Anweisung des Inhabers: npx wrangler secret put TG_SALT
 name = "bildpuzzelei"
 main = "worker/index.js"
 compatibility_date = "2025-12-01"
