@@ -22,8 +22,8 @@ Beteiligte: der Inhaber (Entscheidungen, Startmotive, Freigaben), Spielende ab 1
 
 - Web-Spiel ohne Framework-Zwang. Vorschlag: reines JavaScript mit ES-Modulen, gebündelt mit Vite oder esbuild, wie in `truegames-core`.
 - Keine Laufzeit-Abhängigkeit von fremden Hosts. Schriften liegen als WOFF2 im Spiel.
-- Hosting wie `byoernn/wichtel-app`: Cloudflare Workers mit statischen Assets, Free-Plan, eigener Worker, eigene Subdomain `bildpuzzelei.byoernn.workers.dev` .
-- Content-Security-Policy: `default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'`.
+- Hosting auf GitHub Pages unter `byoernn.github.io/bildpuzzelei/`. Das Spiel braucht keinen Server. Cloudflare nutzen nur Spiele mit Server (Entscheidung des Inhabers vom 22.12.2026, B15).
+- Content-Security-Policy als Meta-Tag in `index.html`: `default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 - Ein Repo pro Spiel, privat angelegt. Der Inhaber schaltet es öffentlich.
 - Committen, pushen und Cloudflare ändern nur auf ausdrückliche Anweisung des Inhabers.
 - Kuratierungsregeln aus `truegames-catalog/CONTRIBUTING.md`.
@@ -64,7 +64,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage | Seite |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
-| Worker-Einstieg | `src/worker.js` | Liefert statische Dateien mit Sicherheits-Headern | Cloudflare |
+| Seiten-Bau | `tools/build-site.mjs` | Stellt `index.html`, `src/`, `public/` und `lab/` für GitHub Pages zusammen | GitHub Actions |
 
 Schnittstelle des Generators:
 
@@ -110,9 +110,10 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 
 ## 7. Verteilungssicht
 
-- Worker `bildpuzzelei` unter `bildpuzzelei.byoernn.workers.dev`, nur statische Assets. Kein Durable Object, keine D1, kein KV.
-- Der Worker setzt die Header: CSP (Kapitel 2), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), geolocation=(), microphone=()`. Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
-- Deploy über Cloudflare Workers Builds. Achtung: nur auf ausdrückliche Anweisung des Inhabers.
+- GitHub Pages unter `https://byoernn.github.io/bildpuzzelei/`, nur statische Dateien. Alle Pfade im Spiel sind relativ. So läuft es auch unter einem Unterpfad.
+- Der Workflow `.github/workflows/pages.yml` testet, baut `_site` und veröffentlicht bei jedem Push auf `main`.
+- GitHub Pages erlaubt keine eigenen HTTP-Header. CSP und `Referrer-Policy: no-referrer` stehen darum als Meta-Tags in `index.html`. `Permissions-Policy` fehlt. Das Spiel fragt Kamera, Ort und Mikrofon nie an: Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
+- Voraussetzung: Das Repo ist öffentlich, und unter Settings → Pages ist „GitHub Actions“ als Quelle gewählt.
 - Der Service Worker cacht alle Assets und Startmotive beim ersten Start. Neue Versionen lädt er im Hintergrund und aktiviert sie beim nächsten Start.
 
 ## 8. Querschnittliche Konzepte
@@ -166,6 +167,7 @@ Siehe [spiel.md](spiel.md), Kapitel 6.
 | B12 | 22.12.2026 | Teilezahlen wie gekaufte Puzzle: 12, 24, 49, 100, 200, 300, 500, 1000 | Vertraute Größen; Entscheidung des Inhabers | Stufen mit Namen |
 | B13 | 22.12.2026 | Drehen nur per Tippen | Einfach; Entscheidung des Inhabers | Drehen mit zwei Fingern |
 | B14 | 22.12.2026 | Kamera über die Dateiauswahl des Systems | Keine Kamera-Berechtigung im Spiel nötig | `getUserMedia` |
+| B15 | 22.12.2026 | Hosting auf GitHub Pages | Das Spiel braucht keinen Server; Cloudflare nur für Spiele mit Server. Entscheidung des Inhabers | Cloudflare Workers mit statischen Assets |
 
 ## 10. Qualitätsanforderungen
 

@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 *.log
 test/e2e/out-*.png
+_site/

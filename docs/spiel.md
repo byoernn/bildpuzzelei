@@ -577,7 +577,6 @@ src/image/    Bild laden, drehen, verkleinern, neu kodieren
 src/store/    IndexedDB, localStorage, truegames.progress
 src/ui/       Bildschirme, Gesten, Leiste
 src/i18n/     de.js, en.js
-src/worker.js Einstieg für Cloudflare Workers (nur statische Dateien)
 public/       Startmotive, Schriften (WOFF2), Icons, Service Worker
 lab/          Schneide-Labor: Seite zum Ansehen der Schnitte mit Startwert
 test/         Generator, Tisch, Bild, Speicher, E2E
@@ -588,7 +587,7 @@ docs/         spiel.md (diese Datei), architektur.md
 
 - `title`, `description`, `tags` und `saveInfo` auf Deutsch und Englisch.
 - `id: bildpuzzelei`, `type: pwa`, Kategorie `denken` oder `entspannen`, `orientation: any`, `durationMin: 15`, `offline: true`, `ageRating.usk: 0`, `isOwnTitle: true`, `hasDemoOrLite: false`.
-- `web.allowedHosts`: nur der Spiel-Host.
+- `web.allowedHosts`: nur der Spiel-Host `byoernn.github.io`.
 - `saveInfo`: „Bilder und Puzzle bleiben nur auf diesem Gerät. Kein Upload.“
 - `truegamesProgress: true`, wenn das Spiel `truegames.progress` v1 schreibt (7.5).
 - Kuratierung nach `truegames-catalog/CONTRIBUTING.md`: keine Käufe, keine Demo, keine Werbung, kein Tracking, keine Fremd-Hosts, läuft in der Android-WebView mit Touch, Start ohne Netz.
