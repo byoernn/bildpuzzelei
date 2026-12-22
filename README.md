@@ -2,7 +2,7 @@
 
 Ein Puzzle aus jedem Bild: Startmotiv, Foto, Screenshot oder Kamerabild. Das Spiel zerschneidet das Bild in klassische Teile mit Nasen und Löchern. Weitere Muster (wellig, unregelmäßig, Waben) folgen nach Version 1. Das Bild bleibt auf dem Gerät. Läuft offline als Web-App und in der TrueGames-App. Ohne Werbung, ohne Käufe, ohne Tracking.
 
-Status: spielbar mit Startmotiven und eigenen Bildern, startet offline, schreibt `truegames.progress` (M6 zum Teil). Adresse: https://bildpuzzelei.byoernn.workers.dev/ (Cloudflare Worker, nur statische Dateien; bis zum Umzug https://byoernn.github.io/bildpuzzelei/)
+Status: spielbar mit Startmotiven und eigenen Bildern, startet offline, schreibt `truegames.progress` (M6 zum Teil). Adresse: https://bildpuzzelei.byoernn.workers.dev/ (Cloudflare Worker, nur statische Dateien). Die alte Adresse auf GitHub Pages leitet dorthin weiter.
 
 Doku: [docs/README.md](docs/README.md)
 

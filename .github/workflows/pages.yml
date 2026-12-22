@@ -1,7 +1,7 @@
+# Bildpuzzelei ist auf https://bildpuzzelei.byoernn.workers.dev/ umgezogen (architektur.md, B16).
+# GitHub Pages zeigt nur noch eine Weiterleitung und einen Service Worker, der den alten Cache löscht.
 name: Pages
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,13 +19,12 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm test
-        env:
-          BP_SEEDS: '50'
-      - run: node tools/build-site.mjs
+      - run: |
+          mkdir _site
+          cp tools/umzug/index.html _site/index.html
+          cp tools/umzug/index.html _site/404.html
+          cp tools/umzug/sw.js _site/sw.js
+          touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

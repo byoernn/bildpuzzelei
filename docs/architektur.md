@@ -117,7 +117,8 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 - Das Spiel fragt Kamera, Ort und Mikrofon nie an. Die Kamera kommt über die Dateiauswahl des Systems, nicht über `getUserMedia`.
 - Cloudflare leitet `/index.html` auf `/` um. Der Service Worker legt darum `./` in den Cache, nicht `index.html` (8.4).
 - Alle Pfade im Spiel sind relativ. Das Spiel läuft also auch unter einem Unterpfad.
-- Bis zum Umzug lief das Spiel auf GitHub Pages (`https://byoernn.github.io/bildpuzzelei/`, Workflow `pages.yml`). Daten dort zieht das Spiel nicht mit um: Eine neue Herkunft beginnt mit leerem Speicher.
+- Bis zum 22.12.2026 lief das Spiel auf GitHub Pages (`https://byoernn.github.io/bildpuzzelei/`). Daten dort zieht das Spiel nicht mit um: Eine neue Herkunft beginnt mit leerem Speicher.
+- Seit dem Umzug veröffentlicht `pages.yml` nur noch `tools/umzug/`: eine Weiterleitung (auch als `404.html`, mit `#/…`) und ein `sw.js`, das den alten Service Worker ersetzt. Es löscht die alten Caches, meldet sich ab und lädt offene Fenster neu. Ohne diesen Schritt bekämen frühere Besucher für immer die alte Version aus dem Cache. Der Workflow läuft nur noch von Hand (`workflow_dispatch`).
 - Der Service Worker cacht alle Assets und Startmotive beim ersten Start. Neue Versionen lädt er im Hintergrund und aktiviert sie beim nächsten Start. Details in 8.4.
 
 ## 8. Querschnittliche Konzepte
