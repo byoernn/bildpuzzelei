@@ -1,8 +1,9 @@
 // Zeichner (spiel.md, 4.3 und 6.2): Tisch, Rahmen, Gruppen, Ablage, Trefferprüfung.
 import { MASK_DIV } from './cutter.js';
+import { piecePath } from '../cut/index.js';
 
 export const TRAY = 92;      // Breite der Ablage in CSS-px
-const CELL = 84;             // Platz je Teil in der Ablage
+export const CELL = 84;             // Platz je Teil in der Ablage
 // Tischhintergründe, wählbar im Menü
 export const BACKGROUNDS = {
   filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)' },
@@ -153,6 +154,88 @@ export class Drawer {
       ctx.restore();
     } else for (const g of T.order) if (g !== skip) this.drawGroup(ctx, g);
     this.drawTray(ctx);
+    if (this.hint && !this.whole) this.drawHint(ctx);
+  }
+
+  // ---------- Tipp (spiel.md, 6.5a) ----------
+
+  /** Stärke des Leuchtens 0..1: pulsiert, außer bei reduzierter Bewegung. */
+  hintAlpha() {
+    const h = this.hint, now = performance.now();
+    if (!h || now > h.until) return 0;
+    const fade = Math.min(1, (h.until - now) / 400);
+    return h.still ? fade : fade * (0.55 + 0.45 * Math.sin(((now - h.t0) / 1000) * 2 * Math.PI * 1.2));
+  }
+
+  hintPath(p) {
+    this.hintPaths ??= new Map();
+    if (!this.hintPaths.has(p)) this.hintPaths.set(p, new Path2D(piecePath(this.net, p)));
+    return this.hintPaths.get(p);
+  }
+
+  drawHint(ctx) {
+    const { dpr, view } = this, T = this.table, p = this.hint.p, z = view.zoom;
+    const a = this.hintAlpha();
+    if (a <= 0) return;
+    const path = this.hintPath(p);
+    ctx.save();
+    // Platz im Rahmen: Umriss mit hellem Rand
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, -view.x * z * dpr, -view.y * z * dpr);
+    ctx.fillStyle = `rgba(255,236,170,${0.22 * a})`;
+    ctx.fill(path);
+    ctx.lineWidth = 2.5 / z;
+    ctx.strokeStyle = `rgba(255,236,170,${a})`;
+    ctx.stroke(path);
+    const g = T.group[p];
+    if (!T.inTray[p]) {
+      // Das Teil selbst: leuchtender Umriss in seiner Lage
+      this.groupTransform(ctx, g, null);
+      ctx.shadowColor = `rgba(255,220,120,${a})`;
+      ctx.shadowBlur = 18 * dpr;
+      ctx.lineWidth = 2.5 / z;
+      ctx.stroke(path);
+      ctx.shadowBlur = 0;
+      if (T.rot[g]) {
+        const [x, y] = T.toTable(g, T.cx[p], T.cy[p]);
+        this.drawTurn(ctx, ...this.toScreen(x, y), a);
+      }
+    } else {
+      const k = this.trayItems().indexOf(p);
+      if (k >= 0) {
+        const R = this.trayRect;
+        const along = 4 + k * CELL + CELL / 2 - this.trayScroll;
+        const cx = this.portrait ? along : R.x + R.w / 2, cy = this.portrait ? R.y + R.h / 2 : along;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(255,236,170,${a})`;
+        ctx.beginPath();
+        ctx.roundRect(cx - CELL / 2 + 2, cy - CELL / 2 + 2, CELL - 4, CELL - 4, 12);
+        ctx.stroke();
+        if (T.rot[g]) this.drawTurn(ctx, cx, cy, a);
+      }
+    }
+    ctx.restore();
+  }
+
+  /** Kleiner Pfeil im Uhrzeigersinn: Das Teil muss noch gedreht werden. */
+  drawTurn(ctx, sx, sy, a) {
+    const { dpr } = this;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = '600 22px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = `rgba(0,0,0,${0.6 * a})`;
+    ctx.strokeText('↻', sx + 26, sy - 26);
+    ctx.fillStyle = `rgba(255,236,170,${a})`;
+    ctx.fillText('↻', sx + 26, sy - 26);
+  }
+
+  /** Scrollt die Ablage so, dass Teil p in der Mitte steht. */
+  scrollTrayTo(p) {
+    const k = this.trayItems().indexOf(p);
+    if (k < 0) return;
+    const len = this.portrait ? this.trayRect.w : this.trayRect.h;
+    this.trayScroll = 4 + k * CELL + CELL / 2 - len / 2;
+    this.clampTrayScroll();
   }
 
   drawFrame(ctx) {

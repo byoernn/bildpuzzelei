@@ -452,10 +452,10 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 ### 6.5 Hilfen
 
 - Vorschaubild: kleines Bild in der Leiste.
-- Tipp: siehe 6.5a. Plan vom 22.12.2026, noch nicht umgesetzt.
+- Tipp: siehe 6.5a.
 - Nichts davon ist begrenzt oder kostet etwas.
 
-### 6.5a Tipp (Plan, offen: Fragen T1 bis T4)
+### 6.5a Tipp
 
 Der Tipp hilft, ohne das Puzzle zu lösen. Er zeigt ein passendes Teil und seinen Platz.
 
@@ -487,12 +487,19 @@ Die Wahl ist eine reine Funktion `hint(table, filter, focus)` in `src/table/`. S
 - `rec.tipps` zählt die Tipps eines Puzzles. Der Ergebnis-Dialog nennt sie („mit 3 Tipps“), nur wenn es mehr als 0 sind.
 - Die Erfolge bleiben gleich (T3).
 
-**Offene Fragen an den Inhaber**
+**Entscheidungen des Inhabers vom 22.12.2026** (alle wie vorgeschlagen)
 
-- T1: Soll ein zweiter Tipp auf dasselbe Teil es auch einsetzen (Knopf „Einsetzen“ im Hinweis)? Vorschlag: nein. Der Tipp zeigt nur.
-- T2: Sollen Tipps unbegrenzt sein? Vorschlag: ja, ohne Wartezeit, passend zu „nichts kostet etwas“.
-- T3: Soll es einen Erfolg „Löse ein Puzzle mit 100 Teilen ohne Tipp“ geben? Vorschlag: ja, als achter Erfolg. Er wäre für alle bisherigen Spieler sofort erreichbar.
-- T4: Soll die Zahl der Tipps in der Anzeige beim Puzzeln stehen? Vorschlag: nein, nur im Ergebnis.
+- T1: Der Tipp zeigt nur. Er setzt kein Teil ein.
+- T2: Tipps sind unbegrenzt, ohne Wartezeit.
+- T3: Achter Erfolg `ohne_tipp` „Löse 100 Teile ohne Tipp“ (7.5). Puzzle aus der Zeit vor dem Tipp zählen als ohne Tipp.
+- T4: Die Zahl der Tipps steht nur im Ergebnis, nicht in der Anzeige beim Puzzeln.
+
+**Umsetzung**
+
+- Auswahl: `src/table/hint.js` mit `hint()` und `placeOf()`, Tests in `test/hint.test.js`.
+- Zeichnen: `Drawer.drawHint` zeichnet Umriss am Platz, Leuchten am Teil, Rahmen um das Feld in der Ablage und den Drehpfeil ↻. Das Leuchten pulsiert mit 1,2 Hz und blendet in den letzten 0,4 s aus.
+- Ein Finger auf dem Tisch beendet das Schwenken. Ziehen beendet das Leuchten.
+- E2E: `test/e2e/tipp.mjs`.
 
 ### 6.6 Anzeige beim Puzzeln
 
@@ -568,6 +575,7 @@ Umsetzung in `src/store/progress.js`:
 | `eigenes_bild` | Löse ein Puzzle aus eigenem Bild | Solve a puzzle from your own picture |
 | `gedreht` | Löse 100 Teile mit Drehen | Solve 100 pieces with rotation |
 | `knifflig` | Löse ein kniffliges Puzzle mit 100 Teilen | Solve a tricky 100-piece puzzle |
+| `ohne_tipp` | Löse 100 Teile ohne Tipp | Solve 100 pieces without a hint |
 
 Der Erfolg „Löse ein Puzzle in jedem Muster“ kommt erst mit dem zweiten Muster dazu. So zeigt Version 1 keinen unerreichbaren Erfolg.
 
@@ -681,7 +689,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp erledigt am 22.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

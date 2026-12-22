@@ -9,12 +9,12 @@ const all = { drehen: true, randVerborgen: true, gleichfoermig: true };
 test('Erfolge: Schwellen und nur einmal freischalten', () => {
   let r = record(emptyState(), { n: 24, eigen: false, extras: none }, T);
   assert.deepEqual(r.neu, ['erstes']);
-  r = record(r.state, { n: 96, eigen: true, extras: { ...none, drehen: true } }, T);
+  r = record(r.state, { n: 96, eigen: true, extras: { ...none, drehen: true }, tipps: 2 }, T);
   assert.deepEqual(r.neu, ['teile_100', 'eigenes_bild', 'gedreht']);
-  r = record(r.state, { n: 94, eigen: false, extras: all }, T);
+  r = record(r.state, { n: 94, eigen: false, extras: all, tipps: 0 }, T);
   assert.deepEqual(r.neu, [], '94 Teile zählen nicht als 100');
-  r = record(r.state, { n: 500, eigen: false, extras: all }, T);
-  assert.deepEqual(r.neu, ['teile_300', 'teile_500', 'knifflig']);
+  r = record(r.state, { n: 500, eigen: false, extras: all, tipps: 0 }, T);
+  assert.deepEqual(r.neu, ['teile_300', 'teile_500', 'knifflig', 'ohne_tipp']);
   assert.deepEqual({ ...r.state, unlocked: undefined }, { geloest: 4, groesstes: 500, teile: 714, eigene: 1, unlocked: undefined });
 });
 

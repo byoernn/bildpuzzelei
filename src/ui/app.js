@@ -352,12 +352,13 @@ async function screenPuzzle(id) {
     table, net, pieces, image, ms: rec.ms, view: rec.view,
     onSave: saveSoon,
     onMenu: () => openMenu(view, save),
+    onHint: () => { rec.tipps = (rec.tipps || 0) + 1; saveSoon(); },
     onDone: () => {
       // Nur das erste Lösen zählt. Beim Neuladen eines fertigen Puzzles zählt nichts.
       let neu = [];
       if (!rec.gezaehlt) {
         rec.gezaehlt = true;
-        neu = solved({ n: table.n, eigen: !!rec.bild.eigen, extras: rec.extras });
+        neu = solved({ n: table.n, eigen: !!rec.bild.eigen, extras: rec.extras, tipps: rec.tipps || 0 });
         save();
       }
       showDone(rec, view, neu);
@@ -409,7 +410,7 @@ function showDone(rec, view, neu = []) {
   d.className = 'ueberlage ergebnis';
   d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="done-t">
       <h2 id="done-t">${t('done.title')}</h2>
-      <p>${t('done.text', { n: view.table.n, time: formatTime(view.ms) })}</p>
+      <p>${t('done.text', { n: view.table.n, time: formatTime(view.ms) })}${rec.tipps ? ` ${rec.tipps === 1 ? t('done.hint1') : t('done.hints', { n: rec.tipps })}` : ''}</p>
       ${neu.map((a) => `<p class="erfolg">🏆 ${t('done.achievement')}: <b>${esc(lang === 'en' ? a.en : a.de)}</b></p>`).join('')}
       <button type="button" class="knopf haupt" data-act="again">${t('done.again')}</button>
       <a class="knopf" href="#/bild">${t('done.new')}</a>

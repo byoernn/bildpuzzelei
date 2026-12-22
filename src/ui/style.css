@@ -170,3 +170,4 @@ legend { font-weight: 700; padding: 0 4px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 .erfolg { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--bg2); }
+.leiste .tipp svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }

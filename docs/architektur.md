@@ -56,7 +56,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | --- | --- | --- | --- |
 | Generator | `src/cut/` | PRNG, Ströme, Prüfung, Rand, Kantennetz | Worker, Node |
 | Muster-Module | `src/cut/patterns/` | Raster oder Saatpunkte, Knoten, Kanten, Profile je Muster; Version 1 nur `klassisch.js` | Worker, Node |
-| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung | Seite, Node |
+| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung, Auswahl für den Tipp (`hint.js`) | Seite, Node |
 | Schneider | `src/render/cutter.js` | Teile als `ImageBitmap` und Alpha-Masken | Worker |
 | Zeichner | `src/render/draw.js` | Tisch zeichnen, Ebenen, Trefferprüfung | Seite |
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
@@ -251,6 +251,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Randteil | Teil mit mindestens einer Kante am Rand |
 | Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
+| Tipp | Hilfe, die ein loses Teil und seinen Platz im Rahmen kurz leuchten lässt |
 | Erfolg | Ziel wie „Löse ein Puzzle mit 100 Teilen“; die TrueGames-App zeigt es über `truegames.progress` an |
 | Herkunft (Origin) | Schema, Host und Port einer Adresse; der Browser trennt Speicher und Service Worker nach Herkunft |
 | Vorab-Liste | Dateien, die der Service Worker beim ersten Start in den Cache legt |

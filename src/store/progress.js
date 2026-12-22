@@ -15,6 +15,7 @@ export const ACHIEVEMENTS = [
   { id: 'eigenes_bild', de: 'Löse ein Puzzle aus eigenem Bild', en: 'Solve a puzzle from your own picture', test: (p) => p.eigen },
   { id: 'gedreht', de: 'Löse 100 Teile mit Drehen', en: 'Solve 100 pieces with rotation', test: (p) => p.extras.drehen && atLeast(p.n, 100) },
   { id: 'knifflig', de: 'Löse ein kniffliges Puzzle mit 100 Teilen', en: 'Solve a tricky 100-piece puzzle', test: (p) => EXTRAS.every((k) => p.extras[k]) && atLeast(p.n, 100) },
+  { id: 'ohne_tipp', de: 'Löse 100 Teile ohne Tipp', en: 'Solve 100 pieces without a hint', test: (p) => !p.tipps && atLeast(p.n, 100) },
 ];
 
 const STATS = [
@@ -30,7 +31,7 @@ export function emptyState() {
 
 /**
  * Trägt ein gelöstes Puzzle ein. Reine Funktion.
- * @param p { n, eigen, extras }
+ * @param p { n, eigen, extras, tipps }
  * @returns { state, neu } neu = ids der neu freigeschalteten Erfolge
  */
 export function record(state, p, now) {

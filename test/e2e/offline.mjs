@@ -73,7 +73,7 @@ try {
   await page.waitForFunction(() => window.__bp, null, { timeout: 30000 });
   const prog = await page.evaluate(() => JSON.parse(localStorage.getItem('truegames.progress')));
   assert.equal(prog.v, 1);
-  assert.equal(prog.achievements.length, 7);
+  assert.equal(prog.achievements.length, 8);
   assert.deepEqual(errors, []);
   console.log('offline: ok');
 } catch (e) { console.error(e); failed = true; }

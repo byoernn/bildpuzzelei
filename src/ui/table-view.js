@@ -2,6 +2,7 @@
 import { Drawer } from '../render/draw.js';
 import { t } from '../i18n/i18n.js';
 import { settings } from '../store/settings.js';
+import { hint, placeOf } from '../table/hint.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -15,7 +16,7 @@ export function formatTime(ms) {
 export class TableView {
   /**
    * @param root Element für den Bildschirm
-   * @param o { table, net, pieces, image, ms, view, onSave(), onDone(), onMenu() }
+   * @param o { table, net, pieces, image, ms, view, onSave(), onDone(), onMenu(), onHint() }
    */
   constructor(root, o) {
     this.o = o;
@@ -33,6 +34,7 @@ export class TableView {
             <button type="button" data-filter="rand">${t('tisch.filter.rand')}</button>
             <button type="button" data-filter="innen">${t('tisch.filter.innen')}</button>
           </span>
+          <button type="button" data-act="hint" class="tipp" aria-label="${t('tisch.hint')}" title="${t('tisch.hint')} (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></button>
           <button type="button" data-act="tidy">${t('tisch.tidy')}</button>
           <button type="button" data-act="fit" aria-label="${t('tisch.fit')}">⤢</button>
         </div>
@@ -153,19 +155,19 @@ export class TableView {
     add(c, 'dblclick', (e) => { if (!this.dr.hit(...this.pos(e)) && !this.dr.inTray(...this.pos(e))) this.fitAll(); });
     add(c, 'contextmenu', (e) => e.preventDefault());
     add(globalThis, 'resize', () => this.resize());
+    add(document, 'keydown', (e) => {
+      if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !this.paused && !this.finished
+        && !e.target.closest?.('input, textarea, select, .ueberlage')) this.showHint();
+    });
     add(document, 'visibilitychange', () => { if (document.hidden) this.o.onSave(); this.lastTick = performance.now(); });
     add(this.hud, 'click', () => { this.hudHidden = !this.hudHidden; settings.set({ hudHidden: this.hudHidden }); this.updateHud(); });
     this.root.querySelector('.leiste').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.filter) {
-        this.dr.trayFilter = b.dataset.filter;
-        this.dr.trayScroll = 0;
-        for (const x of this.root.querySelectorAll('[data-filter]')) x.setAttribute('aria-pressed', String(x === b));
-        this.dirty = true;
-      } else if (b.dataset.act === 'tidy') { this.table.tidy(); this.dirty = true; this.o.onSave(); }
+      if (b.dataset.filter) this.setFilter(b.dataset.filter); else if (b.dataset.act === 'tidy') { this.table.tidy(); this.dirty = true; this.o.onSave(); }
       else if (b.dataset.act === 'fit') this.fitAll();
       else if (b.dataset.act === 'menu') this.o.onMenu();
+      else if (b.dataset.act === 'hint') this.showHint();
     });
   }
 
@@ -180,6 +182,7 @@ export class TableView {
   }
 
   down(e) {
+    this.anim = null; // Finger auf dem Tisch beendet ein Schwenken des Tipps
     this.canvas.setPointerCapture?.(e.pointerId);
     const [x, y] = this.pos(e);
     this.pointers.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now() });
@@ -195,6 +198,7 @@ export class TableView {
     this.pid = e.pointerId;
     if (this.dr.inTray(x, y)) {
       const p = this.dr.trayHit(x, y);
+      if (p >= 0) this.touched = { p, at: performance.now() };
       this.mode = 'tray';
       this.trayPiece = p;
       this.trayScroll0 = this.dr.trayScroll;
@@ -202,6 +206,7 @@ export class TableView {
     }
     const h = this.dr.hit(x, y);
     if (h && !this.table.locked[h.g]) {
+      this.touched = { p: h.p, at: performance.now() };
       this.mode = 'press';
       this.hitG = h.g;
     } else if (h) {
@@ -319,6 +324,7 @@ export class TableView {
 
   startDrag(g, x, y) {
     this.mode = 'drag';
+    this.dr.hint = null; // Beim Ziehen stört das Leuchten; die Ebene würde es sonst festhalten
     this.dragG = g;
     this.table.toTop(g);
     const [tx, ty] = this.dr.toTable(x, y);
@@ -402,6 +408,54 @@ export class TableView {
     return [vx, vy];
   }
 
+  // ---------- Tipp (spiel.md, 6.5a) ----------
+
+  showHint() {
+    const T = this.table, net = this.o.net, dr = this.dr;
+    if (this.finished || this.mode === 'drag') return;
+    const now = performance.now();
+    const focus = this.touched && now - this.touched.at < 10000 ? this.touched.p : -1;
+    const a = dr.area, top = dr.topInset || 0, v = dr.view;
+    const center = dr.toTable(a.w / 2, (top + a.h) / 2);
+    const p = hint(T, net, { filter: dr.trayFilter, focus, center });
+    if (p < 0) { this.live.textContent = t('tisch.hint.none'); return; }
+    this.touched = null;
+    const still = reduceMotion();
+    dr.hint = { p, t0: now, until: now + 2500, still };
+    // Teil in der Ablage: Filter passend stellen und hinscrollen
+    if (T.inTray[p]) {
+      if (!dr.trayItems().includes(p)) this.setFilter('alle');
+      dr.scrollTrayTo(p);
+    }
+    // Platz und Teil sichtbar machen: sanft schwenken, Zoom nur wenn nötig
+    const P = net.pieces[p], d = this.d() * 0.6;
+    let x0 = P.cx - d, y0 = P.cy - d, x1 = P.cx + d, y1 = P.cy + d;
+    if (!T.inTray[p]) {
+      const [x, y] = T.toTable(T.group[p], T.cx[p], T.cy[p]);
+      x0 = Math.min(x0, x - d); y0 = Math.min(y0, y - d); x1 = Math.max(x1, x + d); y1 = Math.max(y1, y + d);
+    }
+    const [vx0, vy0] = dr.toTable(0, top), [vx1, vy1] = dr.toTable(a.w, a.h);
+    if (x0 < vx0 || y0 < vy0 || x1 > vx1 || y1 > vy1) {
+      const from = { ...v };
+      const need = Math.min(a.w / ((x1 - x0) * 1.15), (a.h - top) / ((y1 - y0) * 1.15));
+      const zoom = Math.min(v.zoom, need);
+      const to = { zoom, x: (x0 + x1) / 2 - a.w / 2 / zoom, y: (y0 + y1) / 2 - (top + (a.h - top) / 2) / zoom };
+      if (still) Object.assign(v, to);
+      else this.anim = { from, to, t0: now, dur: 450 };
+    }
+    const { r, c } = placeOf(net, p);
+    this.live.textContent = t('tisch.hint.place', { r, c });
+    this.o.onHint?.();
+    this.dirty = true;
+  }
+
+  setFilter(f) {
+    this.dr.trayFilter = f;
+    this.dr.trayScroll = 0;
+    for (const x of this.root.querySelectorAll('[data-filter]')) x.setAttribute('aria-pressed', String(x.dataset.filter === f));
+    this.dirty = true;
+  }
+
   // ---------- Schleife ----------
 
   loop(now) {
@@ -421,6 +475,16 @@ export class TableView {
       this.dr.lift.cx += this.edge[0] * v; this.dr.lift.cy += this.edge[1] * v;
       this.dr.dropLayer();
       this.dirty = true;
+    }
+    if (this.anim) {
+      const a = this.anim, k = Math.min(1, (now - a.t0) / a.dur), e = 1 - (1 - k) ** 3;
+      for (const key of ['x', 'y', 'zoom']) this.dr.view[key] = a.from[key] + (a.to[key] - a.from[key]) * e;
+      if (k >= 1) this.anim = null;
+      this.dirty = true;
+    }
+    if (this.dr.hint) {
+      if (now > this.dr.hint.until) { this.dr.hint = null; this.dirty = true; }
+      else if (!this.dr.hint.still) this.dirty = true;
     }
     if (this.dr.flash.size) {
       for (const [g, until] of this.dr.flash) if (until < now) { this.dr.flash.delete(g); this.dirty = true; }
