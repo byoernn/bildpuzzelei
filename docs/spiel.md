@@ -351,6 +351,9 @@ Erste Messung im Labor (22.12.2026, Headless-Chromium auf einem Server, kein Ref
 | Gerät | Datum | Schneiden 100 / 500 / 1000 | Verschieben fps (5 %) | Ziehen fps (5 %) | Bitmaps 500 | Start | Lauf-ID |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Labor, Headless-Chromium, Pixel-7-Profil | 22.12.2026 | 372 / 731 / 1231 ms | 60 (60) | 60 (60) | 24 MB | 192 ms | – |
+| Android-Handy des Inhabers, 8 Kerne, 8 GB, 432 × 960 bei Pixeldichte 2,5, Browser Ecosia (Chrome 158) | 23.12.2026 | 248 / 405 / 792 ms | **44 (30)** | 59 (60) | 24 MB | 423 ms | 7FXQ5PE5XF |
+
+Ergebnis 23.12.2026: Alle Ziele erfüllt außer „Verschieben bei 500 Teilen“ auf dem Handy (44 statt 60 fps). Die Zeichenzeit im Skript ist mit 2,8 ms klein. Die Zeit geht also beim Rastern der 500 Teile auf der Grafikeinheit verloren. Ziehen ist flüssig, weil der Tisch dabei als fertige Ebene vorliegt.
 
 ## 5. Zusammensetzen
 
