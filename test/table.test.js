@@ -2,26 +2,34 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cut } from '../src/cut/index.js';
 import { Table } from '../src/table/table.js';
+import { stream } from '../src/cut/rng.js';
 
 const net100 = cut({ w: 1200, h: 900, n: 100, seed: 11 });
 const net24 = cut({ w: 1200, h: 900, n: 24, seed: 12 });
 
-test('Neuer Tisch: über 50 Teile in der Ablage, bis 50 verstreut um den Rahmen', () => {
-  const a = new Table(net100);
-  assert.equal(a.tray.length, net100.n);
-  assert.equal(a.order.length, 0);
-  const b = new Table(net24);
-  assert.equal(b.tray.length, 0);
-  assert.equal(b.order.length, 24);
-  const F = net24.frame;
-  for (let i = 0; i < 24; i++) {
-    const [x, y] = b.toTable(b.group[i], b.cx[i], b.cy[i]);
-    const inside = x > F.x && x < F.x + F.w && y > F.y && y < F.y + F.h;
-    assert.ok(!inside, `Teil ${i} liegt im Rahmen`);
+/** Tisch mit allen Teilen verstreut um den Rahmen (Startlage bis Version 0.9.7). */
+function scattered(net) {
+  const t = new Table(net), perm = t.tray.splice(0);
+  for (const p of perm) t.inTray[p] = 0;
+  t.scatter(perm, stream(net.seed, 'lage'));
+  return t;
+}
+
+test('Neuer Tisch: alle Teile in der Ablage, gleiche Reihenfolge bei gleichem Startwert', () => {
+  for (const net of [net100, net24]) {
+    const a = new Table(net);
+    assert.deepEqual([...a.tray].sort((x, y) => x - y), Array.from({ length: net.n }, (_, i) => i));
+    assert.equal(a.order.length, 0);
+    assert.deepEqual(new Table(net).tray, a.tray);
   }
-  // gleiche Lage bei gleichem Startwert
-  const c = new Table(net24);
-  assert.deepEqual(Array.from(c.gx), Array.from(b.gx));
+});
+
+test('Alter Stand mit verstreuten Teilen lädt unverändert', () => {
+  const a = scattered(net24);
+  const b = new Table(net24, {}, structuredClone(a.serialize()));
+  assert.equal(b.tray.length, 0);
+  assert.equal(b.order.length, net24.n);
+  for (let i = 0; i < net24.n; i++) assert.ok(Math.abs(b.gx[i] - a.gx[i]) < 0.01 && Math.abs(b.gy[i] - a.gy[i]) < 0.01);
 });
 
 test('Einrasten nur bei Nachbarn, gleicher Drehung und Abstand unter τ', () => {
@@ -122,7 +130,7 @@ test('Speichern und Laden ergibt denselben Tisch', () => {
 });
 
 test('Aufräumen legt nur lose Einzelteile zurück', () => {
-  const t = new Table(net24);
+  const t = scattered(net24);
   t.gx[t.group[1]] = t.gx[t.group[0]]; t.gy[t.group[1]] = t.gy[t.group[0]];
   t.drop(t.group[1], 1);
   const moved = t.tidy();

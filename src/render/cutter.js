@@ -31,18 +31,24 @@ export function cutRange(net, img, scale, makeCanvas, toBitmap, i0, i1) {
     const cv = makeCanvas(pw, ph);
     const g = cv.getContext('2d');
     g.scale(scale, scale);
-    // Schatten einmal vorgerendert (kein shadowBlur zur Laufzeit, spiel.md 4.3)
+    // Bild auf einer Form, die 1 px über den Umriss reicht: So überlappen sich Nachbarn an der Fuge.
+    // Endet beides genau am Umriss, scheinen in den geglätteten Randpixeln Tisch und Schatten als dunkle Striche durch.
+    g.lineWidth = 2 / scale; g.lineJoin = 'round';
+    g.fill(path); g.stroke(path);
+    g.globalCompositeOperation = 'source-in';
+    g.drawImage(img, bx * sx, by * sy, bw * sx, bh * sy, 0, 0, bw, bh);
+    // Schatten darunter, einmal vorgerendert (kein shadowBlur zur Laufzeit, spiel.md 4.3)
     g.save();
+    g.globalCompositeOperation = 'destination-over';
     g.shadowColor = 'rgba(0,0,0,0.45)';
     g.shadowBlur = shadow;
     g.shadowOffsetX = 0.8; g.shadowOffsetY = 1.2;
     g.fillStyle = '#000';
     g.fill(path);
     g.restore();
-    // Bild
+    g.globalCompositeOperation = 'source-over';
     g.save();
     g.clip(path);
-    g.drawImage(img, bx * sx, by * sy, bw * sx, bh * sy, 0, 0, bw, bh);
     // Prägerand: oben links hell, unten rechts dunkel, je 1,5 px innerhalb des Teils
     const lw = 3 / scale, o = 1.2 / scale;
     g.lineWidth = lw;

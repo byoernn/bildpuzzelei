@@ -17,6 +17,13 @@ async function newPuzzle(page) {
   if (!(await page.isChecked('[data-x=drehen]'))) await page.check('[data-x=drehen]');
   await page.click('[data-act=go]');
   await page.waitForFunction(() => window.__bp, null, { timeout: 30000 });
+  // Teile verstreut auf den Tisch legen: Ein neues Puzzle beginnt mit allen Teilen in der Ablage (spiel.md, 6.2)
+  await page.evaluate(async () => {
+    const { table: T, view, net } = window.__bp, perm = T.tray.splice(0);
+    for (const p of perm) T.inTray[p] = 0;
+    T.scatter(perm, (await import('/src/cut/rng.js')).stream(net.seed, 'lage'));
+    view.fitAll();
+  });
   await page.waitForTimeout(300);
 }
 

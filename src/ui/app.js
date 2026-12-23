@@ -361,6 +361,7 @@ async function screenPuzzle(id) {
   view = new TableView(app, {
     table, net, pieces, image, ms: rec.ms, view: rec.view,
     onSave: saveSoon,
+    onSaveNow: save,
     onMenu: () => openMenu(view, save),
     onHint: () => { rec.tipps = (rec.tipps || 0) + 1; saveSoon(); },
     onDone: () => {

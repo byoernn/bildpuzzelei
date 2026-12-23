@@ -305,8 +305,8 @@ export default {
 1. Ein Web Worker bekommt Bild und Kantennetz.
 2. Für jedes Teil baut er einen `Path2D` aus seinen Kanten.
 3. Er legt ein `OffscreenCanvas` in der Größe des Teils an. Die Größe umfasst die Nasen, 3 px Rand für den Schatten und den Prägerand.
-4. Er beschneidet mit `clip(path)` und zeichnet das Bild an der passenden Stelle hinein.
-5. Er zeichnet den Prägerand: oben links hell, unten rechts dunkel, je 1,5 px, innerhalb des Teils. Der Schatten ist ein weicher Rand in 3 px, einmal vorgerendert.
+4. Er zeichnet das Bild auf eine Form, die 1 px über den Umriss reicht. So überlappen sich Nachbarn an der Fuge. Ohne Überlappung scheinen Tisch und Schatten als dunkle Striche durch (Test `test/e2e/fugen.mjs`).
+5. Er zeichnet den Prägerand: oben links hell, unten rechts dunkel, je 1,5 px, innerhalb des Teils. Der Schatten ist ein weicher Rand in 3 px, einmal vorgerendert. Er liegt unter dem Bild.
 6. Er macht daraus eine `ImageBitmap` und überträgt sie ohne Kopie an die Seite.
 7. Er erzeugt eine Trefferzone: die Alpha-Maske in Viertelauflösung als `Uint8Array`.
 
@@ -427,7 +427,7 @@ Das Spiel ist eine Seite mit Hash-Routen.
 | --- | --- | --- |
 | Start | `#/` | Motiv des Tages groß mit Schnittlinien und einem schwebenden Teil, Knopf „Puzzeln“ · Weiterpuzzeln: bis 4 offene Puzzle als Karten mit Fortschritt · Sammlungen je Thema als Reihe zum Wischen · Meine Puzzle · Info |
 | Bild wählen | `#/bild` | Reiter Startmotive (Kacheln nach Thema) und Meine Bilder; Knöpfe „Aus Galerie“ und „Kamera“ |
-| Einstellen | `#/neu` | Bild mit Vorschau der Schnitte als Linien; Teilezahl (Knöpfe, eigene Zahl, echte Zahl); Muster (erscheint erst ab dem zweiten Muster); Zusätze und Vorlage Knifflig; „Würfeln“ für neue Schnitte; „Los“ |
+| Einstellen | `#/neu` | Bild mit Vorschau der Schnitte als Linien; Teilezahl (Knöpfe, eigene Zahl, echte Zahl); Muster (erscheint erst ab dem zweiten Muster); Zusätze und Vorlage Knifflig; „Würfeln“ für neue Schnitte; „Los“. Diese zwei Knöpfe stehen fest am unteren Rand und sind immer sichtbar |
 | Tisch | `#/puzzle/ID` | Rahmen, Teile, Ablage; Leiste mit Vorschaubild, Filter Rand und Innen, Aufräumen, Zoom auf alles, Menü mit Bild im Rahmen und Tischhintergrund (Filz, Holz, Hell); unauffällige Anzeige von Zeit und Teilen am Platz (6.6) |
 | Ergebnis | über dem Tisch | Zeit, Teile, Knöpfe |
 | Meine Puzzle | `#/puzzle` | laufende und fertige Puzzle mit Vorschaubild und Fortschritt in Prozent; Löschen |
@@ -446,7 +446,8 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 
 - Der Tisch ist eine große Fläche. Der Rahmen liegt in der Mitte.
 - Die Ablage ist eine Leiste: im Hochformat unten, im Querformat rechts. Sie zeigt lose Teile in einer Reihe und scrollt.
-- Am Anfang liegen alle Teile in der Ablage, in zufälliger Reihenfolge aus dem Strom `lage`. Bei höchstens 50 Teilen liegen sie stattdessen verstreut um den Rahmen: auf einem Gitter mit Abstand 1,75 Teilgrößen, die Plätze nahe am Rahmen zuerst.
+- Am Anfang liegen alle Teile in der Ablage, in zufälliger Reihenfolge aus dem Strom `lage`. Das gilt seit Version 0.9.8 für jede Teilezahl. Vorher lagen bis zu 50 Teile verstreut um den Rahmen. Solche Stände laden unverändert.
+- Beim Start füllt der Rahmen die freie Fläche bis auf 2 % Rand je Seite. Ein Querbild füllt im Hochformat also die Breite. Bei 12 und 24 Teilen ist ein Teil auf einem Handy mindestens 44 px groß. Der Test `test/e2e/start.mjs` prüft das bei 390 × 844, 360 × 640 und 844 × 390.
 - Filter: Alle, Rand, Innen. Der Filter gilt für die Ablage und für lose Einzelteile auf dem Tisch. Unpassende Teile auf dem Tisch zeichnet das Spiel blass (18 % Deckkraft). Man kann sie weiter greifen. Gruppen und Teile im Rahmen bleiben voll sichtbar. Rand und Innen fehlen bei „Rand verborgen“.
 - Ein Teil aus der Ablage auf den Tisch ziehen legt es dort ab. Ein loses Teil auf die Ablage ziehen legt es zurück.
 - „Aufräumen“ legt alle losen Teile vom Tisch zurück in die Ablage.
@@ -658,7 +659,7 @@ Startmotive liegen nicht in IndexedDB, sondern im Cache des Service Workers. Ein
 }
 ```
 
-Bei 1000 Teilen sind das unter 20 KB. Das Spiel speichert 500 ms nach jedem Ablegen und beim Ereignis `visibilitychange` mit `hidden`.
+Bei 1000 Teilen sind das unter 20 KB. Das Spiel speichert 500 ms nach jedem Ablegen. Beim Ereignis `visibilitychange` mit `hidden` speichert es sofort, weil das System die Seite dann beenden kann. Bricht eine Transaktion ab (`onabort`, etwa bei vollem Speicher), gilt das Speichern als fehlgeschlagen.
 
 ### 7.3 Gerät (`localStorage`)
 

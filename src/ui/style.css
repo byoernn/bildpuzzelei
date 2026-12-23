@@ -116,7 +116,10 @@ legend { font-weight: 700; padding: 0 4px; }
 .schalter { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
 .schalter input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--acc); }
 .schalter span { display: grid; } .schalter small { color: var(--muted); }
-.aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* „Los“ bleibt immer sichtbar (spiel.md, 6.1): Leiste fest am unteren Rand, die Seite lässt darunter Platz */
+.neu { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+.aktionen { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); justify-content: center; gap: 10px;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .lade { padding: 40px; text-align: center; color: var(--muted); }
 
 /* Schneiden */

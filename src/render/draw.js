@@ -438,6 +438,7 @@ export class Drawer {
     ctx.fillRect(R.x, R.y, R.w, R.h);
     ctx.fillStyle = COLORS.trayLine;
     if (this.portrait) ctx.fillRect(R.x, R.y, R.w, 1); else ctx.fillRect(R.x, R.y, 1, R.h);
+    ctx.imageSmoothingQuality = 'medium'; // Teile sind hier stark verkleinert: ohne Zwischenstufen werden die Kanten treppig
     const items = this.trayItems();
     const len = this.portrait ? R.w : R.h;
     const k0 = Math.max(0, Math.floor((this.trayScroll - 4) / CELL));
@@ -456,6 +457,7 @@ export class Drawer {
       if (a) ctx.rotate((a * Math.PI) / 180);
       ctx.drawImage(P.bmp, -P.bw / 2, -P.bh / 2, P.bw, P.bh);
     }
+    ctx.imageSmoothingQuality = 'low';
   }
 
   /** Volles Zeichnen ohne Ebene. */

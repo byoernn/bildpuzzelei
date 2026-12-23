@@ -19,7 +19,7 @@ export function formatTime(ms) {
 export class TableView {
   /**
    * @param root Element für den Bildschirm
-   * @param o { table, net, pieces, image, ms, view, onSave(), onDone(), onMenu(), onHint() }
+   * @param o { table, net, pieces, image, ms, view, onSave(), onSaveNow(), onDone(), onMenu(), onHint() }
    */
   constructor(root, o) {
     this.o = o;
@@ -96,8 +96,9 @@ export class TableView {
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
-  fitStart() { this.dr.fit(this.contentRect(), 0.04); }
-  fitAll() { this.dr.fit(this.contentRect(), 0.04); this.clampView(); this.dirty = true; }
+  /** Zeigt Rahmen und Teile so groß wie möglich. Rand 2 % je Seite: Der Rahmen füllt im Hochformat die Breite. */
+  fitStart() { this.dr.fit(this.contentRect(), 0.02); }
+  fitAll() { this.fitStart(); this.clampView(); this.dirty = true; }
 
   zoomLimits() {
     const r = this.contentRect(), a = this.dr.area;
@@ -197,7 +198,8 @@ export class TableView {
     });
     add(this.canvas, 'keydown', (e) => this.key(e));
     add(this.canvas, 'blur', () => { if (!this.root.contains(document.activeElement)) this.kbDrop(); });
-    add(document, 'visibilitychange', () => { if (document.hidden) this.o.onSave(); this.lastTick = performance.now(); });
+    add(document, 'visibilitychange', () => { if (document.hidden) this.o.onSaveNow(); // Das System kann die Seite jetzt beenden
+      this.lastTick = performance.now(); });
     add(this.hud, 'click', () => { this.hudHidden = !this.hudHidden; settings.set({ hudHidden: this.hudHidden }); this.updateHud(); });
     this.root.querySelector('.leiste').addEventListener('click', (e) => {
       const b = e.target.closest('button');

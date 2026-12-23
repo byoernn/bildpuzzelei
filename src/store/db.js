@@ -27,6 +27,8 @@ function run(store, mode, fn) {
       const r = fn(tx.objectStore(store));
       tx.oncomplete = () => resolve(r?.result);
       tx.onerror = () => reject(tx.error);
+      // Abbruch ohne Fehler der Anfrage, etwa wenn beim Abschluss der Speicher voll ist: meldet nur `abort`
+      tx.onabort = () => reject(tx.error || new DOMException('Transaktion abgebrochen', 'AbortError'));
     });
   });
 }

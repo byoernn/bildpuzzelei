@@ -72,13 +72,14 @@ export class Table {
     const lage = stream(seed, 'lage');
     const perm = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) { const j = lage.int(i + 1); [perm[i], perm[j]] = [perm[j], perm[i]]; }
-    if (n <= 50) this.scatter(perm, lage);
-    else { this.tray = perm; for (const i of perm) this.inTray[i] = 1; }
+    this.tray = perm;
+    for (const i of perm) this.inTray[i] = 1;
   }
 
   /**
    * Verteilt die Teile auf Plätze rund um den Rahmen: ein Gitter mit Abstand 1,75 d (Platz für Nasen),
    * ohne Zellen über dem Rahmen. Die nächsten Plätze zum Rahmen werden zufällig belegt.
+   * Nur für die Messseite: Ein neuer Tisch beginnt mit allen Teilen in der Ablage (spiel.md, 6.2).
    */
   scatter(perm, rng) {
     const F = this.net.frame, d = this.d, cell = d * 1.75;

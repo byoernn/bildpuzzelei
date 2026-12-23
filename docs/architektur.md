@@ -101,7 +101,7 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 1. `pointerdown` auf einem Teil: Trefferprüfung über die Alpha-Masken. Die Gruppe kommt nach oben. Der Zeichner baut die Hintergrund-Ebene.
 2. `pointermove`: Die Gruppe folgt dem Finger. Jeder Frame zeichnet Ebene plus Gruppe.
 3. `pointerup`: `drop` prüft die Nachbarn und den Rahmen. Bei Erfolg verschmelzen die Gruppen. Rückmeldung mit Licht, Vibration und Ton.
-4. 500 ms später speichert die Seite den Stand.
+4. 500 ms später speichert die Seite den Stand. Wird die Seite vorher versteckt (`hidden`), speichert sie sofort.
 
 ### 6.3 Fortsetzen
 
@@ -189,6 +189,7 @@ Siehe [spiel.md](spiel.md), Kapitel 6.
 | B14 | 22.12.2026 | Kamera über die Dateiauswahl des Systems | Keine Kamera-Berechtigung im Spiel nötig | `getUserMedia` |
 | B15 | 22.12.2026 | Hosting auf GitHub Pages. Abgelöst durch B16 | Das Spiel braucht keinen Server; Cloudflare nur für Spiele mit Server. Entscheidung des Inhabers | Cloudflare Workers mit statischen Assets |
 | B18 | 23.12.2026 | 1500 Teile nur auf Tablet und Desktop (kurze Bildschirmseite ab 600 CSS-px) | Messung auf dem Handy des Inhabers: 1000 Teile in 0,9 s, Verschieben 59 fps. Auf dem Handy sind 1500 Teile zu klein zum Greifen. Freigabe des Inhabers | 1500 überall; 2000 Teile |
+| B19 | 23.12.2026 | Ein neuer Tisch beginnt bei jeder Teilezahl mit allen Teilen in der Ablage | Verstreute Teile zwangen zum Herauszoomen: 24 Teile waren auf dem Handy nur 30 px groß, jetzt 62 px | Teile nur über und unter dem Rahmen verteilen (je nach Bildformat weiter zu klein) |
 | B17 | 22.12.2026 | Gemeinsame Diagnose aus truegames-core 0.6.0; Worker-Route `/api/v1/diag` mit Service Binding an `truegames-diag`; Kern als Kopie in `src/vendor/` und `worker/vendor/`, Route mit `handleDiag()` | Gleicher Baustein in allen Spielen; Kopie statt npm-Paket, damit Workers Builds ohne Zugriff auf GitHub baut. Freigabe des Inhabers | Eigene Diagnose; Kern als npm-Abhängigkeit |
 | B16 | 22.12.2026 | Hosting als Cloudflare Worker mit statischen Dateien, `bildpuzzelei.byoernn.workers.dev` | Eigene Herkunft je Spiel: Unter `byoernn.github.io` überschreiben sich die Spiele `truegames.progress`. Der Katalog verlangt eine eigene Subdomain. Entscheidung des Inhabers für alle Spiele | GitHub Pages mit eigener Domain (keine Domain vorhanden) |
 
