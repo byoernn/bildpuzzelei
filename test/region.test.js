@@ -5,7 +5,7 @@ import { gridSize, regionOf, regionRect, regionMask } from '../src/table/region.
 
 test('Rastergröße je Teilezahl', () => {
   assert.equal(gridSize(24), 2); assert.equal(gridSize(100), 2);
-  assert.equal(gridSize(300), 3); assert.equal(gridSize(500), 4); assert.equal(gridSize(1000), 4);
+  assert.equal(gridSize(300), 3); assert.equal(gridSize(500), 4); assert.equal(gridSize(1000), 4); assert.equal(gridSize(1500), 5);
 });
 
 for (const [w, h, n] of [[1600, 1200, 24], [1600, 1200, 300], [1200, 1600, 500], [2048, 1152, 1000]]) {

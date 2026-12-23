@@ -6,6 +6,7 @@ import { Table } from '../table/table.js';
 import { TableView } from './table-view.js';
 import { motive, motivBlob } from '../image/motive.js';
 import { stream } from '../cut/rng.js';
+import { deviceMaxPieces } from '../cut/layout.js';
 import { diag } from './diag.js';
 import { t } from '../i18n/i18n.js';
 import { VERSION } from '../version.js';
@@ -19,6 +20,7 @@ export const ROWS = [
   { k: 'cut100', unit: 'ms', goal: [1500, 500] },
   { k: 'cut500', unit: 'ms', goal: [5000, 2000] },
   { k: 'cut1000', unit: 'ms' },
+  { k: 'cut1500', unit: 'ms' }, // nur Tablet und Desktop
   { k: 'pan', unit: 'fps', goal: [30, 60], more: true },
   { k: 'panLow', unit: 'fps' },
   { k: 'drag', unit: 'fps', goal: [30, 60], more: true },
@@ -86,7 +88,7 @@ export async function screenMessen(ui) {
 
 function render({ h, header }, st) {
   const res = st?.res || {};
-  const rows = ROWS.map((r) => {
+  const rows = ROWS.filter((r) => r.k !== 'cut1500' || deviceMaxPieces() >= 1500).map((r) => {
     const v = res[r.k];
     const g = grade(r, v);
     const goal = r.goal ? `${r.more ? '≥' : '≤'} ${r.goal[1]} / ${r.goal[0]}` : '–';
@@ -118,9 +120,9 @@ async function run(ui) {
     const w = bmp.width, h = bmp.height;
     bmp.close();
 
-    // Schneiden: 100, 500 und 1000 Teile, mit dem Worker wie im Spiel
+    // Schneiden: 100, 500 und 1000 Teile, auf Tablet und Desktop auch 1500, mit dem Worker wie im Spiel
     let keep = null;
-    for (const n of [100, 500, 1000]) {
+    for (const n of [100, 500, 1000, 1500].filter((x) => x <= deviceMaxPieces())) {
       status(`cut${n}`);
       const { ms, built } = await cutOnce(blob, w, h, n);
       st.res[`cut${n}`] = ms;

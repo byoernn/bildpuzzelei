@@ -1,6 +1,6 @@
 // Seite mit Hash-Routen (spiel.md, 6.1).
 import { cut } from '../cut/index.js';
-import { PIECE_COUNTS, maxPiecesFor, gridFor } from '../cut/layout.js';
+import { PIECE_COUNTS, maxPiecesFor, gridFor, deviceMaxPieces } from '../cut/layout.js';
 import { newSeed } from '../cut/rng.js';
 import { Table } from '../table/table.js';
 import { buildPuzzle, releasePieces } from '../render/pieces.js';
@@ -215,7 +215,9 @@ async function screenNeu(bild) {
   const img = await createImageBitmap(blob);
   if (!live()) return;
   const W = img.width, H = img.height;
-  let crop = { x: 0, y: 0, w: W, h: H }, maxN = maxPiecesFor(W, H);
+  // Obergrenze des Geräts: 1500 nur auf Tablet und Desktop (spiel.md, 3.3). Knöpfe darüber erscheinen gar nicht.
+  const limit = deviceMaxPieces(), counts = PIECE_COUNTS.filter((n) => n <= limit);
+  let crop = { x: 0, y: 0, w: W, h: H }, maxN = maxPiecesFor(W, H, limit);
   const s0 = settings.get();
   const st = {
     n: Math.min(s0.n || 100, maxN),
@@ -231,7 +233,7 @@ async function screenNeu(bild) {
     </div>
     <section class="einstellungen">
       <fieldset><legend>${t('neu.count')}</legend>
-        <div class="zahlen">${PIECE_COUNTS.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
+        <div class="zahlen">${counts.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
         <label class="eigene">${t('neu.custom')} <input type="number" inputmode="numeric" min="4" max="${maxN}" step="1"></label>
         <p class="echt" aria-live="polite"></p>
       </fieldset>
@@ -249,7 +251,7 @@ async function screenNeu(bild) {
   const box = main.querySelector('.vorschau-gross');
   const cropView = new CropView(cv, img, crop, (r, final) => {
     crop = r;
-    maxN = maxPiecesFor(r.w, r.h);
+    maxN = maxPiecesFor(r.w, r.h, limit);
     if (final) render(); else info();
   });
   // Echte Teilezahl sofort, auch beim Ziehen (spiel.md, 2.3)

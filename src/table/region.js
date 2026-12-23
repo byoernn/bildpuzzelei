@@ -2,8 +2,8 @@
 // Reine Funktionen, damit Tests sie ohne Browser prüfen können.
 import { placeOf } from './hint.js';
 
-/** Rastergröße je Teilezahl: bis 100 Teile 2 × 2, bis 400 Teile 3 × 3, sonst 4 × 4. */
-export function gridSize(n) { return n <= 100 ? 2 : n <= 400 ? 3 : 4; }
+/** Rastergröße je Teilezahl: bis 100 Teile 2 × 2, bis 400 Teile 3 × 3, bis 1000 Teile 4 × 4, sonst 5 × 5. */
+export function gridSize(n) { return n <= 100 ? 2 : n <= 400 ? 3 : n <= 1000 ? 4 : 5; }
 
 /** Erste Zeile (0-basiert) von Bereichsreihe i, wenn R Zeilen auf g Reihen verteilt sind. */
 const start = (i, R, g) => Math.ceil((i * R) / g);

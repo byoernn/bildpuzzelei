@@ -2,12 +2,20 @@
 // monoton in Q·K³ mit Q = max(q, 1/q) und K = max(k, 1/k). Das vergleicht exakt gerundete Produkte.
 
 export const MIN_PIECE_PX = 40;
-export const PIECE_COUNTS = [12, 24, 49, 100, 200, 300, 500, 1000];
-export const MAX_PIECES = 1000;
+export const PIECE_COUNTS = [12, 24, 49, 100, 200, 300, 500, 1000, 1500];
+export const MAX_PIECES = 1500;     // nur Tablet und Desktop (spiel.md, 3.3)
+export const MAX_PIECES_PHONE = 1000;
+export const BIG_SCREEN_PX = 600;   // kurze Bildschirmseite in CSS-px ab der 1500 Teile erlaubt sind
+
+/** Obergrenze des Geräts: 1500 bei kurzer Bildschirmseite ab 600 CSS-px (Tablet, Desktop), sonst 1000. */
+export function deviceMaxPieces(screen = globalThis.screen) {
+  const short = Math.min(screen?.width || 0, screen?.height || 0);
+  return short >= BIG_SCREEN_PX ? MAX_PIECES : MAX_PIECES_PHONE;
+}
 
 /** Höchste Teilezahl, bei der jedes Teil mindestens MIN_PIECE_PX groß ist. */
-export function maxPiecesFor(w, h) {
-  return Math.max(4, Math.min(MAX_PIECES, Math.floor(w / MIN_PIECE_PX) * Math.floor(h / MIN_PIECE_PX)));
+export function maxPiecesFor(w, h, limit = MAX_PIECES) {
+  return Math.max(4, Math.min(limit, Math.floor(w / MIN_PIECE_PX) * Math.floor(h / MIN_PIECE_PX)));
 }
 
 export function gridFor(w, h, n) {

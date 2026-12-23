@@ -136,9 +136,16 @@ Die Teilezahlen folgen den gängigen Größen gekaufter Puzzle. Händler-Listen 
 | 12, 24, 49 | Zum Reinkommen |
 | 100, 200, 300 | Für zwischendurch |
 | 500, 1000 | Wie ein großes Puzzle |
-| Eigene Zahl | 4 bis 1000 |
+| 1500 | Nur Tablet und Desktop |
+| Eigene Zahl | 4 bis 1000, auf Tablet und Desktop bis 1500 |
 
-Die Auswahl zeigt die Zahlen als Knöpfe. Wörter wie „Leicht“ oder „Schwer“ gibt es für die Teilezahl nicht. Mehr als 1000 Teile (1500, 2000) sind auf dem Handy zu klein zum Greifen. Nach den Leistungsmessungen in M5 kann der Inhaber 1500 für Tablets und Desktop freigeben.
+Die Auswahl zeigt die Zahlen als Knöpfe. Wörter wie „Leicht“ oder „Schwer“ gibt es für die Teilezahl nicht. Mehr als 1000 Teile sind auf dem Handy zu klein zum Greifen. Nach den Leistungsmessungen in M5 hat der Inhaber am 23.12.2026 1500 Teile für Tablet und Desktop freigegeben (B18). 2000 Teile gibt es nicht.
+
+- Tablet und Desktop: Die kurze Bildschirmseite misst mindestens 600 CSS-px (`deviceMaxPieces()` in `src/cut/layout.js`). Sonst gilt das Gerät als Handy.
+- Auf dem Handy erscheint der Knopf 1500 nicht, und die eigene Zahl endet bei 1000.
+- Öffnet jemand ein Puzzle mit 1500 Teilen später auf dem Handy, lädt es trotzdem. Die Grenze gilt nur beim Anlegen.
+- Die Untergrenze von 40 px je Teil bleibt. Ein Bild braucht darum mindestens etwa 1950 × 1300 px für 1500 Teile. Kleinere Bilder bieten weniger an.
+- Bereiche (6.5b): ab 1001 Teilen ein Raster aus 5 × 5.
 
 **Raster:**
 
@@ -149,13 +156,13 @@ Die Auswahl zeigt die Zahlen als Knöpfe. Wörter wie „Leicht“ oder „Schwe
 
 Geprüfte Beispiele (Wegwerf-Prototyp vom 22.12.2026):
 
-| Bild | 12 | 24 | 49 | 100 | 200 | 300 | 500 | 1000 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2048 × 1536 (4:3) | 4×3 = 12 | 6×4 = 24 | 8×6 = 48 | 11×9 = 99 | 17×12 = 204 | 20×15 = 300 | 26×19 = 494 | 37×27 = 999 |
-| 1536 × 2048 (3:4) | 3×4 = 12 | 4×6 = 24 | 6×8 = 48 | 9×11 = 99 | 12×17 = 204 | 15×20 = 300 | 19×26 = 494 | 27×37 = 999 |
-| 2048 × 1152 (16:9) | 5×3 = 15 | 6×4 = 24 | 10×5 = 50 | 14×7 = 98 | 18×11 = 198 | 23×13 = 299 | 30×17 = 510 | 42×24 = 1008 |
-| 2048 × 2048 (1:1) | 3×3 = 9 | 5×5 = 25 | 7×7 = 49 | 10×10 = 100 | 14×14 = 196 | 17×17 = 289 | 22×23 = 506 | 31×32 = 992 |
-| 2048 × 945 (Screenshot quer) | 5×2 = 10 | 8×3 = 24 | 10×5 = 50 | 14×7 = 98 | 20×10 = 200 | 25×12 = 300 | 33×15 = 495 | 47×21 = 987 |
+| Bild | 12 | 24 | 49 | 100 | 200 | 300 | 500 | 1000 | 1500 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2048 × 1536 (4:3) | 4×3 = 12 | 6×4 = 24 | 8×6 = 48 | 11×9 = 99 | 17×12 = 204 | 20×15 = 300 | 26×19 = 494 | 37×27 = 999 | 44×34 = 1496 |
+| 1536 × 2048 (3:4) | 3×4 = 12 | 4×6 = 24 | 6×8 = 48 | 9×11 = 99 | 12×17 = 204 | 15×20 = 300 | 19×26 = 494 | 27×37 = 999 | 34×44 = 1496 |
+| 2048 × 1152 (16:9) | 5×3 = 15 | 6×4 = 24 | 10×5 = 50 | 14×7 = 98 | 18×11 = 198 | 23×13 = 299 | 30×17 = 510 | 42×24 = 1008 | 51×28 = 1428 |
+| 2048 × 2048 (1:1) | 3×3 = 9 | 5×5 = 25 | 7×7 = 49 | 10×10 = 100 | 14×14 = 196 | 17×17 = 289 | 22×23 = 506 | 31×32 = 992 | 39×39 = 1521 |
+| 2048 × 945 (Screenshot quer) | 5×2 = 10 | 8×3 = 24 | 10×5 = 50 | 14×7 = 98 | 20×10 = 200 | 25×12 = 300 | 33×15 = 495 | 47×21 = 987 | 51×23 = 1173 |
 
 Später, mit weiteren Mustern:
 
@@ -542,7 +549,7 @@ Rückmeldung des Inhabers vom 22.12.2026: Beim Ziehen von Teilen verschiebt man 
 
 **Bereich (Raster auf der großen Vorschau):**
 
-- Ein Klick auf das Vorschaubild öffnet das Bild groß mit einem Raster. Die Rastergröße hängt von der Teilezahl ab: bis 100 Teile 2 × 2, bis 400 Teile 3 × 3, darüber 4 × 4 (`src/table/region.js`).
+- Ein Klick auf das Vorschaubild öffnet das Bild groß mit einem Raster. Die Rastergröße hängt von der Teilezahl ab: bis 100 Teile 2 × 2, bis 400 Teile 3 × 3, bis 1000 Teile 4 × 4, darüber 5 × 5 (`src/table/region.js`).
 - Die Grenzen der Bereiche liegen auf Teilegrenzen. Ein Teil gehört zu dem Bereich, in dem sein Platz im Rahmen liegt.
 - Tippen auf ein Feld wählt den Bereich. Die Ansicht schwenkt auf ihn, mit Platz rundherum. Der Rest des Rahmens wird dunkler, der Bereich hat einen gestrichelten Rand.
 - Mit gewähltem Bereich verschiebt ein Finger die Ansicht nicht (wie bei der Sperre).
