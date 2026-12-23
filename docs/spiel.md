@@ -620,6 +620,18 @@ Das Spiel übergibt der Diagnose nie Bilder, Bilddaten, Namen von Startmotiven, 
 - Wartet eine neue Version, zeigen beide „Eine neue Version ist bereit.“ und den Knopf „Neue Version laden“. Der Knopf aktiviert sie sofort und lädt die Seite neu.
 - Ein laufendes Puzzle ist davon nicht betroffen: Der Spielstand liegt in IndexedDB, nicht im Cache.
 
+### 6.10 Ergebnis
+
+Erscheint nach dem Lösen (5.5) als Karte am unteren Rand. Das fertige Bild bleibt darüber sichtbar.
+
+- Überschrift „Geschafft!“, darunter Teile und Zeit, bei Tipps „mit 3 Tipps“.
+- Darunter die Art des Puzzles: Zusätze („Drehen · Rand verborgen“), bei allen dreien „Knifflig“. Das Muster steht erst dort, wenn es ein zweites Muster gibt (wie in der Auswahl).
+- Neue Erfolge (7.5), nur beim ersten Lösen.
+- „Nochmal mit anderen Schnitten“ (Hauptknopf, hat den Fokus): neues Puzzle mit Bild, Ausschnitt, Teilezahl und Zusätzen des alten, neuer Startwert. Ein Doppeltipp legt nur ein Puzzle an.
+- „Neues Puzzle“ führt zur Bildauswahl.
+- ✕ oben rechts („Schließen und Bild ansehen“) und Escape schließen die Karte. Beim Neuladen eines fertigen Puzzles erscheint sie wieder.
+- Test: `test/e2e/ergebnis.mjs`.
+
 ## 7. Speichern
 
 ### 7.1 IndexedDB `bildpuzzelei`
@@ -799,7 +811,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026. Messseite, schnelleres Verschieben, 1500 Teile und Anzeige von Zeit und Teilen erledigt am 23.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026. Messseite, schnelleres Verschieben, 1500 Teile, Anzeige von Zeit und Teilen und Ergebnis erledigt am 23.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

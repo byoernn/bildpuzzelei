@@ -174,6 +174,11 @@ legend { font-weight: 700; padding: 0 4px; }
 .dialog h2 { margin: 0; font-size: 24px; }
 .dialog p { margin: 0 0 6px; color: var(--muted); }
 .ergebnis { background: rgba(0,0,0,.25); align-items: end; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.ergebnis .dialog { position: relative; max-height: calc(100% - 24px); overflow: auto; }
+.ergebnis .zu { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; }
+.ergebnis .zu:hover, .ergebnis .zu:focus-visible { background: rgba(0,0,0,.06); color: var(--ink); }
+.ergebnis h2 { padding-right: 40px; }
+.ergebnis .art { font-size: 14px; }
 
 /* Meine Puzzle */
 .meine ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }

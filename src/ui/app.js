@@ -1,5 +1,5 @@
 // Seite mit Hash-Routen (spiel.md, 6.1).
-import { cut } from '../cut/index.js';
+import { cut, PATTERNS } from '../cut/index.js';
 import { PIECE_COUNTS, maxPiecesFor, gridFor, deviceMaxPieces } from '../cut/layout.js';
 import { newSeed } from '../cut/rng.js';
 import { Table } from '../table/table.js';
@@ -418,26 +418,43 @@ function openMenu(view, save) {
   d.querySelector('button').focus();
 }
 
+/** Art des Puzzles für das Ergebnis: Muster (erst ab dem zweiten Muster) und Zusätze, „Knifflig“ bei allen dreien. */
+function puzzleKind(rec) {
+  const on = EXTRAS.filter((x) => rec.extras?.[x]);
+  const parts = [];
+  if (Object.keys(PATTERNS).length > 1) parts.push(t(`muster.${rec.muster}`));
+  if (on.length === EXTRAS.length) parts.push(t('extra.knifflig'));
+  else parts.push(...on.map((x) => t(`extra.${x}`)));
+  return parts.join(' · ');
+}
+
 function showDone(rec, view, neu = []) {
   const d = document.createElement('div');
   d.className = 'ueberlage ergebnis';
-  d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="done-t">
+  const kind = puzzleKind(rec);
+  d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="done-t" aria-describedby="done-d">
+      <button type="button" class="zu" data-act="close" aria-label="${t('done.close')}" title="${t('done.close')}">✕</button>
       <h2 id="done-t">${t('done.title')}</h2>
-      <p>${t('done.text', { n: view.table.n, time: formatTime(view.ms) })}${rec.tipps ? ` ${rec.tipps === 1 ? t('done.hint1') : t('done.hints', { n: rec.tipps })}` : ''}</p>
+      <p id="done-d">${t('done.text', { n: view.table.n, time: formatTime(view.ms) })}${rec.tipps ? ` ${rec.tipps === 1 ? t('done.hint1') : t('done.hints', { n: rec.tipps })}` : ''}${kind ? `<br><span class="art">${esc(kind)}</span>` : ''}</p>
       ${neu.map((a) => `<p class="erfolg">🏆 ${t('done.achievement')}: <b>${esc(lang === 'en' ? a.en : a.de)}</b></p>`).join('')}
       <button type="button" class="knopf haupt" data-act="again">${t('done.again')}</button>
       <a class="knopf" href="#/bild">${t('done.new')}</a>
-      <button type="button" class="knopf leise" data-act="close">✕</button>
     </div>`;
+  // Schließen zeigt das fertige Bild; Escape wirkt wie ✕. Der Fokus geht danach zurück auf den Tisch.
+  const close = () => { d.remove(); document.removeEventListener('keydown', onKey); view.canvas.focus({ preventScroll: true }); };
+  const onKey = (e) => { if (e.key === 'Escape' && d.isConnected) close(); };
+  document.addEventListener('keydown', onKey);
   d.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
-    if (b?.dataset.act === 'close') d.remove();
-    if (b?.dataset.act === 'again') {
+    if (b?.dataset.act === 'close') close();
+    if (b?.dataset.act === 'again' && !b.disabled) {
+      b.disabled = true; // Doppeltipp legt sonst zwei Puzzle an
       const id = await createPuzzle(rec.bild, rec.ausschnitt, rec.w, rec.h, rec.n, rec.extras, newSeed());
       go(`#/puzzle/${id}`);
     }
   });
   view.root.append(d);
+  d.querySelector('[data-act=again]').focus({ preventScroll: true });
 }
 
 // ---------- Meine Puzzle ----------

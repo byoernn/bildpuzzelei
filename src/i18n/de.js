@@ -53,6 +53,8 @@ export default {
   'tisch.hud.off': 'Anzeige von Zeit und Teilen ist ausgeblendet. Antippen blendet sie ein.',
   'tisch.live.snap': 'Eingerastet. {k} von {n} Teilen am Platz.',
   'done.title': 'Geschafft!',
+  'done.close': 'Schließen und Bild ansehen',
+  'muster.klassisch': 'Klassisch',
   'done.text': '{n} Teile in {time}',
   'done.again': 'Nochmal mit anderen Schnitten',
   'done.achievement': 'Neuer Erfolg',

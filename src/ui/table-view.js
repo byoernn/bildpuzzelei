@@ -11,7 +11,7 @@ const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function formatTime(ms) {
-  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   const pad = (x) => String(x).padStart(2, '0');
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
@@ -685,7 +685,9 @@ export class TableView {
     // Zeit läuft nur bei sichtbarem Tisch (spiel.md, 6.6)
     const dt = now - this.lastTick;
     this.lastTick = now;
-    if (!document.hidden && !this.paused && !this.finished && dt < 1000) {
+    // dt kann negativ sein: Der Zeitstempel von requestAnimationFrame liegt vor lastTick, wenn lastTick
+    // gerade gesetzt wurde (Start, Rückkehr aus dem Hintergrund, Menü zu). Dann zählt dieses Bild nicht.
+    if (!document.hidden && !this.paused && !this.finished && dt > 0 && dt < 1000) {
       const before = Math.floor(this.ms / 1000);
       this.ms += dt;
       if (Math.floor(this.ms / 1000) !== before) this.updateHud();

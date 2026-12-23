@@ -52,6 +52,8 @@ export default {
   'tisch.hud.label': 'Time {time}, {k} of {n} pieces in place. Tap to hide the display.',
   'tisch.hud.off': 'Time and pieces display is hidden. Tap to show it.',
   'tisch.live.snap': 'Snapped. {k} of {n} pieces in place.',
+  'done.close': 'Close and view the picture',
+  'muster.klassisch': 'Classic',
   'done.title': 'Done!',
   'done.text': '{n} pieces in {time}',
   'done.again': 'Again with different cuts',
