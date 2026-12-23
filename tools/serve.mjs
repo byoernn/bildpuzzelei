@@ -15,7 +15,9 @@ createServer(async (req, res) => {
   if (path.endsWith('/')) path += 'index.html';
   try {
     // sw.js wie im Build: mit Dateiliste und Version
-    const body = path === '/sw.js' ? swSource() : await readFile(join(root, path));
+    // SW_EXTRA (nur Tests): Datei, deren Inhalt an sw.js angehängt wird. So entsteht eine „neue Version“.
+    const extra = path === '/sw.js' && process.env.SW_EXTRA ? await readFile(process.env.SW_EXTRA, 'utf8').catch(() => '') : '';
+    const body = path === '/sw.js' ? swSource() + extra : await readFile(join(root, path));
     res.writeHead(200, { 'Cache-Control': 'no-cache', 'Content-Type': types[extname(path)] || 'application/octet-stream',
       'Content-Security-Policy': "default-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'" });
     res.end(body);

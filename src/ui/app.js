@@ -16,6 +16,8 @@ import { t, initLang, setLang, lang } from '../i18n/i18n.js';
 import { diag, initDiag, diagPuzzle, diagSolved, diagImageError } from './diag.js';
 import { drawHero, dayNumber } from './hero.js';
 import { screenMessen, startMeasured } from './messen.js';
+import { VERSION } from '../version.js';
+import { updateBox } from './update.js';
 
 const app = document.getElementById('app');
 const EXTRAS = ['drehen', 'randVerborgen', 'gleichfoermig'];
@@ -475,7 +477,9 @@ async function screenInfo() {
     <ul class="quellen">${list.map((m) => `<li><b>${esc(m.titel[lang] || m.titel.de)}</b> – ${esc(m.urheber)}.
       ${t('info.license')}: ${esc(m.lizenz)}${m.hinweis ? ` (${esc(m.hinweis)})` : ''}. <a href="${esc(m.quelle)}" rel="noopener noreferrer" target="_blank">${esc(new URL(m.quelle).hostname)}</a></li>`).join('')}</ul>
     <button type="button" class="knopf leise" data-act="reset">${t('info.reset')}</button>
+    <p class="version">${t('info.version', { v: VERSION })}</p><div class="update-box"></div>
   </main>`);
+  updateBox(app.querySelector('.update-box'));
   const sel = app.querySelector('select');
   sel.value = lang;
   sel.addEventListener('change', () => { setLang(sel.value); screenInfo(); });

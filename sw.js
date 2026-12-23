@@ -1,6 +1,7 @@
 // Service Worker (architektur.md, 8.4): legt beim ersten Start alle Dateien des Spiels in den Cache.
 // Danach startet das Spiel ohne Netz. Eine neue Version installiert er im Hintergrund;
-// sie gilt, wenn alle Fenster des Spiels geschlossen waren (kein skipWaiting).
+// sie gilt, wenn alle Fenster des Spiels geschlossen waren. Sofort gilt sie nur, wenn die Seite
+// 'skipWaiting' sendet (Knopf „Neue Version laden“, spiel.md 6.9).
 // tools/sw-build.mjs ersetzt die nächste Zeile durch Version und Dateiliste.
 const PRECACHE = /* PRECACHE */ { version: 'dev', files: [] };
 const CACHE = `bildpuzzelei-${PRECACHE.version}`;
@@ -13,6 +14,8 @@ self.addEventListener('install', (e) => {
     await c.addAll(PRECACHE.files.map((f) => new Request(new URL(f, scope), { cache: 'reload' })));
   })());
 });
+
+self.addEventListener('message', (e) => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {

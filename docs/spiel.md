@@ -599,6 +599,13 @@ Einträge (zusätzlich zu denen des Kerns: JS-Fehler, `console.error` und `conso
 
 Das Spiel übergibt der Diagnose nie Bilder, Bilddaten, Namen von Startmotiven, Spielstände oder Eingaben.
 
+### 6.9 Neue Version
+
+- Das Spiel startet aus dem Cache des Service Workers. Eine neue Version lädt er im Hintergrund. Sie gilt erst, wenn alle Fenster des Spiels geschlossen waren.
+- Info und Messseite zeigen die laufende Version. Sie fragen beim Öffnen einmal beim Server nach einer neuen Version.
+- Wartet eine neue Version, zeigen beide „Eine neue Version ist bereit.“ und den Knopf „Neue Version laden“. Der Knopf aktiviert sie sofort und lädt die Seite neu.
+- Ein laufendes Puzzle ist davon nicht betroffen: Der Spielstand liegt in IndexedDB, nicht im Cache.
+
 ## 7. Speichern
 
 ### 7.1 IndexedDB `bildpuzzelei`

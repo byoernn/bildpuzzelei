@@ -8,6 +8,8 @@ import { motive, motivBlob } from '../image/motive.js';
 import { stream } from '../cut/rng.js';
 import { diag } from './diag.js';
 import { t } from '../i18n/i18n.js';
+import { VERSION } from '../version.js';
+import { updateBox } from './update.js';
 
 const KEY = 'bp.messen';
 const SECONDS = 4;
@@ -97,8 +99,9 @@ function render({ h, header }, st) {
       <button type="button" class="knopf haupt" data-act="messen" ${st?.phase && !done ? 'disabled' : ''}>${t(done ? 'messen.again' : 'messen.go')}</button>
       <p class="status" role="status">${done ? t('messen.done', { run: st.run || '–' }) : ''}</p>
       <table class="messwerte"><thead><tr><th>${t('messen.col.what')}</th><th>${t('messen.col.value')}</th><th>${t('messen.col.goal')}</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="geraet">${st?.device || device()}</p>
+      <p class="geraet">${t('info.version', { v: VERSION })} · ${st?.device || device()}</p><div class="update-box"></div>
     </main>`);
+  updateBox(app.querySelector('.update-box'));
   app.querySelector('[data-act=messen]').onclick = () => run({ h, header });
 }
 

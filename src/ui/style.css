@@ -212,3 +212,5 @@ legend { font-weight: 700; padding: 0 4px; }
 .messwerte { font-size: 14px; }
 .messwerte tbody th { font-weight: 500; }
 .messwerte td:nth-child(3) { white-space: nowrap; color: var(--muted, #888); font-size: 13px; }
+.version { color: var(--muted, #888); font-size: 14px; margin-top: 16px; }
+.update-box p { margin: 8px 0; }
