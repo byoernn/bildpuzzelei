@@ -352,10 +352,13 @@ Erste Messung im Labor (22.12.2026, Headless-Chromium auf einem Server, kein Ref
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Labor, Headless-Chromium, Pixel-7-Profil | 22.12.2026 | 372 / 731 / 1231 ms | 60 (60) | 60 (60) | 24 MB | 192 ms | – |
 | Android-Handy des Inhabers, 8 Kerne, 8 GB, 432 × 960 bei Pixeldichte 2,5, Browser Ecosia (Chrome 158) | 23.12.2026 | 248 / 405 / 792 ms | **44 (30)** | 59 (60) | 24 MB | 423 ms | 7FXQ5PE5XF |
+| dasselbe Handy, Version 0.9.3 mit Ebene beim Verschieben | 23.12.2026 | 196 / 443 / 884 ms | 59 (60) | 59 (60) | 24 MB | 332 ms | YAD5W8QQ3N |
 
 Ergebnis 23.12.2026: Alle Ziele erfüllt außer „Verschieben bei 500 Teilen“ auf dem Handy (44 statt 60 fps). Die Zeichenzeit im Skript ist mit 2,8 ms klein. Die Zeit geht also beim Rastern der 500 Teile auf der Grafikeinheit verloren. Ziehen ist flüssig, weil der Tisch dabei als fertige Ebene vorliegt.
 
 Maßnahme 23.12.2026 (Freigabe des Inhabers): Beim Verschieben der Ansicht zeichnet das Spiel den Tisch einmal als Ebene mit 30 % Rand auf jeder Seite. Jedes Bild kopiert nur den passenden Ausschnitt, darüber Ablage, Tipp und Wahl. Neu gezeichnet wird, wenn der Rand nicht mehr reicht, beim Zoomen und nach dem Loslassen. Test `test/e2e/verschieben.mjs` vergleicht das Bild mit vollem Zeichnen.
+
+Nachmessung 23.12.2026 (Version 0.9.3): Verschieben 59 fps, langsamste 5 % bei 60 fps, Zeichenzeit 0,6 ms. Damit erfüllt das Handy des Inhabers alle Ziele für „gängig“. Offen: Messung auf einem schwachen Gerät und auf einem iPhone.
 
 ## 5. Zusammensetzen
 
