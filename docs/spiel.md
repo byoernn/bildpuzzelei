@@ -355,6 +355,8 @@ Erste Messung im Labor (22.12.2026, Headless-Chromium auf einem Server, kein Ref
 
 Ergebnis 23.12.2026: Alle Ziele erfüllt außer „Verschieben bei 500 Teilen“ auf dem Handy (44 statt 60 fps). Die Zeichenzeit im Skript ist mit 2,8 ms klein. Die Zeit geht also beim Rastern der 500 Teile auf der Grafikeinheit verloren. Ziehen ist flüssig, weil der Tisch dabei als fertige Ebene vorliegt.
 
+Maßnahme 23.12.2026 (Freigabe des Inhabers): Beim Verschieben der Ansicht zeichnet das Spiel den Tisch einmal als Ebene mit 30 % Rand auf jeder Seite. Jedes Bild kopiert nur den passenden Ausschnitt, darüber Ablage, Tipp und Wahl. Neu gezeichnet wird, wenn der Rand nicht mehr reicht, beim Zoomen und nach dem Loslassen. Test `test/e2e/verschieben.mjs` vergleicht das Bild mit vollem Zeichnen.
+
 ## 5. Zusammensetzen
 
 ### 5.1 Gruppen

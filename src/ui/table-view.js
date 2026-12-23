@@ -713,6 +713,7 @@ export class TableView {
       this.dirty = false;
       const d0 = performance.now();
       if (this.mode === 'drag' && this.dr.lift) this.dr.drawDrag();
+      else if (this.mode === 'pan' && !this.anim) this.dr.drawPan();
       else this.dr.draw();
       this.drawTime(performance.now() - d0);
     }

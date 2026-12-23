@@ -139,7 +139,7 @@ async function run(ui) {
     });
     view.fitAll();
     let drawn = 0, drawSum = 0;
-    for (const f of ['draw', 'drawDrag']) {
+    for (const f of ['draw', 'drawDrag', 'drawPan']) {
       const orig = view.dr[f].bind(view.dr);
       view.dr[f] = (...a) => { const t0 = performance.now(); const r = orig(...a); drawSum += performance.now() - t0; drawn++; return r; };
     }
@@ -148,9 +148,11 @@ async function run(ui) {
     // Verschieben der Ansicht: jedes Bild zeichnet den ganzen Tisch neu
     status('pan');
     drawn = 0; drawSum = 0;
+    view.mode = 'pan';
     const z = view.dr.view.zoom;
     const p = await frames((k) => { view.dr.view.x += Math.cos(k / 20) * 6 / z; view.dr.view.y += Math.sin(k / 20) * 6 / z; view.dirty = true; });
     st.res.pan = p.fps; st.res.panLow = p.low;
+    view.mode = null;
     st.res.drawMs = drawn ? Math.round((drawSum / drawn) * 10) / 10 : null;
     store(st);
 

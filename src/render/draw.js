@@ -20,6 +20,7 @@ export class Drawer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.layer = null;        // Hintergrund-Ebene beim Ziehen
+    this.pan = null;          // Ebene beim Verschieben: { canvas, x, y, zoom, m }, größer als der Bildschirm (spiel.md, 4.3)
     this.view = { x: 0, y: 0, zoom: 1 };
     this.trayScroll = 0;
     this.trayFilter = 'alle';
@@ -38,6 +39,7 @@ export class Drawer {
     this.canvas.parentElement?.style.setProperty('--tisch', COLORS.table);
     this.canvas.parentElement?.classList.toggle('tisch-hell', this.bg === 'hell');
     this.dropLayer();
+    this.pan = null;
   }
 
   setPuzzle({ table, pieces, image, net }) {
@@ -55,6 +57,7 @@ export class Drawer {
     this.area = this.portrait ? { w: this.W, h: this.H - TRAY } : { w: this.W - TRAY, h: this.H };
     this.trayRect = this.portrait ? { x: 0, y: this.H - TRAY, w: this.W, h: TRAY } : { x: this.W - TRAY, y: 0, w: TRAY, h: this.H };
     this.layer = null;
+    this.pan = null;
   }
 
   // ---------- Ansicht ----------
@@ -152,6 +155,13 @@ export class Drawer {
 
   /** Zeichnet alles. Mit skip ohne diese Gruppe (für die Hintergrund-Ebene). */
   drawScene(ctx, skip = -1) {
+    this.drawTable(ctx, skip);
+    this.drawTray(ctx);
+    if (this.hint && !this.whole) this.drawHint(ctx);
+  }
+
+  /** Tisch ohne Ablage und Tipp: Hintergrund, Rahmen, Gruppen, Bereich. */
+  drawTable(ctx, skip = -1) {
     const { dpr } = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = COLORS.table;
@@ -167,8 +177,6 @@ export class Drawer {
       ctx.restore();
     } else for (const g of T.order) if (g !== skip) this.drawGroup(ctx, g);
     if (!this.whole) this.drawFokus(ctx);
-    this.drawTray(ctx);
-    if (this.hint && !this.whole) this.drawHint(ctx);
   }
 
   // ---------- Tipp (spiel.md, 6.5a) ----------
@@ -452,6 +460,7 @@ export class Drawer {
 
   /** Volles Zeichnen ohne Ebene. */
   draw() {
+    this.pan = null;
     this.drawScene(this.ctx, this.lift ? this.lift.g : -1);
     if (this.lift) this.drawGroup(this.ctx, this.lift.g, this.lift);
     if (this.sel >= 0) this.drawSel(this.ctx);
@@ -470,6 +479,40 @@ export class Drawer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
     this.drawGroup(ctx, g, this.lift);
+  }
+
+  /**
+   * Beim Verschieben der Ansicht (spiel.md, 4.3): Der Tisch liegt als Ebene mit Rand M vor.
+   * Jedes Bild kopiert nur den passenden Ausschnitt. Neu gezeichnet wird erst, wenn der Rand nicht mehr reicht.
+   */
+  drawPan() {
+    const { dpr, view } = this, z = view.zoom;
+    let P = this.pan;
+    const off = () => [(view.x - P.x) * z + P.m, (view.y - P.y) * z + P.m];
+    if (P) {
+      const [ox, oy] = off();
+      if (P.zoom !== z || ox < 0 || oy < 0 || ox > 2 * P.m || oy > 2 * P.m) P = null;
+    }
+    if (!P) {
+      const m = Math.round(Math.max(this.W, this.H) * 0.3);
+      const canvas = this.pan?.canvas || document.createElement('canvas');
+      const W = this.W + 2 * m, H = this.H + 2 * m;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+      P = { canvas, x: view.x, y: view.y, zoom: z, m };
+      // Größere Fläche: Ansicht, Maße und Sichtbereich vorübergehend um den Rand erweitern
+      const keep = { W: this.W, H: this.H, area: this.area, view: this.view };
+      this.view = { ...view, x: view.x - m / z, y: view.y - m / z };
+      this.W = W; this.H = H; this.area = { w: this.area.w + 2 * m, h: this.area.h + 2 * m };
+      try { this.drawTable(canvas.getContext('2d')); } finally { Object.assign(this, keep); }
+      this.pan = P;
+    }
+    const [ox, oy] = off();
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(P.canvas, Math.round(ox * dpr), Math.round(oy * dpr), this.canvas.width, this.canvas.height, 0, 0, this.canvas.width, this.canvas.height);
+    this.drawTray(ctx);
+    if (this.hint && !this.whole) this.drawHint(ctx);
+    if (this.sel >= 0) this.drawSel(ctx);
   }
 
   dropLayer() { this.layerFor = -1; }

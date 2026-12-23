@@ -260,6 +260,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |
 | Tipp | Hilfe, die ein loses Teil und seinen Platz im Rahmen kurz leuchten lässt |
 | Diagnose | Freiwilliges Erfassen technischer Einträge zur Fehlersuche; standardmäßig aus (truegames-core, `docs/diagnose.md`) |
+| Ebene beim Verschieben | Vorgezeichneter Tisch, größer als der Bildschirm; beim Verschieben der Ansicht kopiert jedes Bild nur einen Ausschnitt (spiel.md, 4.4) |
 | Messseite | Seite `#/messen`, die die Leistungsziele (spiel.md, 4.4) auf dem eigenen Gerät misst und an die Diagnose sendet |
 | Lauf-ID | Zufällige Kennung eines Diagnoselaufs aus 10 Zeichen; steht im Band und ist die Referenz für die Auswertung |
 | Wahl | Die Gruppe, die man mit der Tastatur gewählt hat; sie hat einen gestrichelten Umriss |
