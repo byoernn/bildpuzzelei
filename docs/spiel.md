@@ -18,7 +18,7 @@ Quellen: Ideen-Dokument „TrueGames Spielideen“ (B. Bildpuzzle, F. Wer was br
 | Bilder | bleiben auf dem Gerät, kein Upload |
 | Werbung, Käufe, Demo, Tracking | keine |
 | Alter | ab 13 (TrueGames), Startmotive USK 0 |
-| Sprachen | Deutsch und Englisch ab Version 1 |
+| Sprachen | Deutsch und Englisch ab Version 1. Sprache aus den Browsereinstellungen, wählbar unter Info. Englisch in amerikanischer Schreibweise. Prüfung: `test/e2e/sprache.mjs` |
 
 ### Name
 
@@ -811,7 +811,9 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026. Messseite, schnelleres Verschieben, 1500 Teile, Anzeige von Zeit und Teilen und Ergebnis erledigt am 23.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026. Messseite, schnelleres Verschieben, 1500 Teile, Anzeige von Zeit und Teilen, Ergebnis und Prüfung von Deutsch und Englisch erledigt am 23.12.2026. Offen: Messung auf einem schwachen Gerät und einem iPhone.
+
+   Sprachprüfung 23.12.2026: 160 Texte in beiden Sprachen, gleiche Platzhalter. Behoben: „gemeinfrei“ und „Maler“ in der Quellenliste standen auch auf Englisch auf Deutsch. Bleibt Deutsch: Urheber-Namen (Eigennamen, z. B. „Pieter Bruegel der Ältere“), `description` in `index.html` und im Manifest (eine Sprache je Datei; die App zeigt den Katalogtext).
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

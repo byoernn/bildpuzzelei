@@ -428,6 +428,9 @@ function puzzleKind(rec) {
   return parts.join(' · ');
 }
 
+/** Lizenz in der gewählten Sprache. quellen.json speichert „gemeinfrei“ oder eine SPDX-Kennung (bleibt). */
+function licenseName(l) { return l === 'gemeinfrei' ? t('info.publicDomain') : l; }
+
 function showDone(rec, view, neu = []) {
   const d = document.createElement('div');
   d.className = 'ueberlage ergebnis';
@@ -494,7 +497,7 @@ async function screenInfo() {
     <p class="hinweis">${t('info.privacy.diag')}</p>
     <h2>${t('info.sources')}</h2>
     <ul class="quellen">${list.map((m) => `<li><b>${esc(m.titel[lang] || m.titel.de)}</b> – ${esc(m.urheber)}.
-      ${t('info.license')}: ${esc(m.lizenz)}${m.hinweis ? ` (${esc(m.hinweis)})` : ''}. <a href="${esc(m.quelle)}" rel="noopener noreferrer" target="_blank">${esc(new URL(m.quelle).hostname)}</a></li>`).join('')}</ul>
+      ${t('info.license')}: ${esc(licenseName(m.lizenz))}${m.hinweis ? ` (${esc(m.hinweis.replace('Maler', t('info.painter')))})` : ''}. <a href="${esc(m.quelle)}" rel="noopener noreferrer" target="_blank">${esc(new URL(m.quelle).hostname)}</a></li>`).join('')}</ul>
     <button type="button" class="knopf leise" data-act="reset">${t('info.reset')}</button>
     <p class="version">${t('info.version', { v: VERSION })}</p><div class="update-box"></div>
   </main>`);
