@@ -567,6 +567,10 @@ Am oberen Rand des Tisches steht eine kleine, halb durchsichtige Zeile, zum Beis
 - **Teile am Platz:** Zahl der Teile, die im Rahmen fest liegen, von der echten Teilezahl. Teile in Gruppen außerhalb des Rahmens zählen erst, wenn die Gruppe im Rahmen einrastet.
 - Kleine Schrift (13 px), 60 % Deckkraft, keine Animation, kein Blinken. Die Zeile verdeckt nie Teile: Sie liegt über einem leeren Streifen des Tisches.
 - Ein Tipp auf die Zeile blendet sie aus und wieder ein. Die Einstellung gilt pro Gerät.
+- Schmale Handys (Hochformat, unter 440 CSS-px breit): Die Anzeige steht zweizeilig, Zeit über Teilen. So bleibt der Leiste mehr Breite.
+- Die Leiste weicht der Anzeige aus: Ihre größte Breite hängt von der gemessenen Breite der Anzeige ab. Werden die Zahlen länger (ab 1 Stunde, ab 1000 Teilen), bricht die Leiste neu um. Anzeige und Knöpfe überdecken sich nie.
+- Screenreader lesen die Werte: „Zeit 12:40, 37 von 99 Teilen am Platz. Antippen blendet die Anzeige aus.“ Ausgeblendet: „Anzeige von Zeit und Teilen ist ausgeblendet. Antippen blendet sie ein.“
+- Test: `test/e2e/anzeige.mjs` (Zeit läuft, steht bei offenem Menü und im Hintergrund, Ausblenden gilt nach dem Neuladen, Format ab 1 Stunde).
 
 ### 6.7 Töne
 
@@ -795,7 +799,7 @@ docs/         spiel.md (diese Datei), architektur.md
 3. **M2** Spielbar: Teile schneiden im Worker, Tisch, Ziehen, Zoom, Einrasten, Gruppen, Rahmen, Ablage, Startmotive, Speichern und Fortsetzen. Erledigt am 22.12.2026, mit Zusätzen und Vorlage Knifflig aus M4. Offen für M5: Animation beim Drehen, zweiter Schatten beim Anheben, Tastatur, Töne.
 4. **M3** Eigenes Bild: Galerie, Kamera, EXIF, Verkleinern, Ausschnitt, Meine Bilder, Speicherplatz. Erledigt am 22.12.2026, mit Einfügen und Ziehen auf dem Desktop. Die Änderung in `truegames-android` (2.4) liegt als eigener Branch vor. Offen: HEIC auf echten Android-Geräten prüfen; Hinweis in der App, solange sie keine Bildauswahl kann.
 5. **M4** Zusätze: Drehen, Rand verborgen, Gleichförmig, Vorlage Knifflig.
-6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026.
+6. **M5** Feinschliff: Leistung auf gängigen und schwachen Geräten, Anzeige von Zeit und Teilen am Platz, Töne, Vibration, Tastatur, Tipp, Ergebnis, Deutsch und Englisch vollständig. Tipp, Animation beim Drehen, Töne, Schalter für Vibration, Tastatur, zweiter Schatten, Sperre, Bereich und Diagnose erledigt am 22.12.2026. Messseite, schnelleres Verschieben, 1500 Teile und Anzeige von Zeit und Teilen erledigt am 23.12.2026.
 7. **M6** Katalogreif: 12 Startmotive mit Quellenliste, PWA offline, `truegames.progress`, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag. Am 22.12.2026 erledigt: Startmotive, PWA offline (Service Worker, Manifest, Icons), `truegames.progress`. Umzug auf eine eigene Herkunft (Cloudflare Worker) erledigt; GitHub Pages ist abgeschaltet. Screenshots, Icon, Cover und Kuratierungs-Checkliste erledigt ([kuratierung.md](kuratierung.md), Bilder und Entwurf des Eintrags in `docs/katalog/`). Den Katalog-Eintrag legt die Katalog-Sitzung an.
 
 Nach Version 1, jedes als eigenes Modul (3.10): Muster Wellig, Unregelmäßig, Waben, Scherben. Außerdem möglich: Puzzle mit Startmotiv per Code teilen, gemeinsames Puzzeln über den TrueGames CoreService (braucht Bild-Upload und ein eigenes Datenschutz-Konzept).

@@ -49,6 +49,8 @@ export default {
   'tisch.menu': 'Menü',
   'tisch.ghost': 'Bild im Rahmen',
   'tisch.hud': 'Zeit und Teile am Platz',
+  'tisch.hud.label': 'Zeit {time}, {k} von {n} Teilen am Platz. Antippen blendet die Anzeige aus.',
+  'tisch.hud.off': 'Anzeige von Zeit und Teilen ist ausgeblendet. Antippen blendet sie ein.',
   'tisch.live.snap': 'Eingerastet. {k} von {n} Teilen am Platz.',
   'done.title': 'Geschafft!',
   'done.text': '{n} Teile in {time}',

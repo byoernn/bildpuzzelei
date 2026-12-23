@@ -121,6 +121,10 @@ export class TableView {
     const bar = this.root.querySelector('.leiste').getBoundingClientRect();
     this.dr.topInset = bar.bottom - this.canvas.getBoundingClientRect().top + 4;
     this.root.classList.toggle('hoch', this.dr.portrait);
+    // Schmale Handys: Anzeige zweizeilig, damit die Leiste Platz hat (spiel.md, 6.6)
+    this.schmal = this.dr.portrait && this.dr.W < 440;
+    this.root.classList.toggle('schmal', this.schmal);
+    if (this.hud) this.updateHud();
     this.dr.clampTrayScroll();
     this.dirty = true;
   }
@@ -722,7 +726,20 @@ export class TableView {
 
   updateHud() {
     this.hud.classList.toggle('aus', this.hudHidden);
-    this.hud.textContent = this.hudHidden ? '·' : `${formatTime(this.ms)} · ${this.table.placed()} / ${this.table.n}`;
+    const time = formatTime(this.ms), k = this.table.placed(), n = this.table.n;
+    this.hud.textContent = this.hudHidden ? '·' : `${time}${this.schmal ? '\n' : ' · '}${k} / ${n}`;
+    // Screenreader hören die Werte, nicht nur den Namen der Anzeige (spiel.md, 6.6)
+    const label = this.hudHidden ? t('tisch.hud.off') : t('tisch.hud.label', { time, k, n });
+    this.hud.setAttribute('aria-label', label);
+    this.hud.title = label;
+    // Die Leiste weicht der Anzeige aus. Ändert sich deren Breite (mehr Ziffern), bricht die Leiste neu um.
+    const w = this.hud.offsetWidth;
+    if (w && w !== this.hudW) {
+      this.hudW = w;
+      this.root.style.setProperty('--hud-w', `${w}px`);
+      const bar = this.root.querySelector('.leiste').getBoundingClientRect();
+      this.dr.topInset = bar.bottom - this.canvas.getBoundingClientRect().top + 4;
+    }
   }
 
   viewState() {

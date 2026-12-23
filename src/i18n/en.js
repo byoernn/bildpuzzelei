@@ -49,6 +49,8 @@ export default {
   'tisch.menu': 'Menu',
   'tisch.ghost': 'Picture in frame',
   'tisch.hud': 'Time and pieces in place',
+  'tisch.hud.label': 'Time {time}, {k} of {n} pieces in place. Tap to hide the display.',
+  'tisch.hud.off': 'Time and pieces display is hidden. Tap to show it.',
   'tisch.live.snap': 'Snapped. {k} of {n} pieces in place.',
   'done.title': 'Done!',
   'done.text': '{n} pieces in {time}',

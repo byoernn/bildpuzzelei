@@ -128,8 +128,10 @@ legend { font-weight: 700; padding: 0 4px; }
 .tisch-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 .tisch-canvas:focus { outline: none; }
 .tisch-canvas:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
-.leiste { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 120px); }
-.tisch:not(.hoch) .leiste { max-width: calc(100% - 92px - 130px); }
+.leiste { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  /* Platz für die Anzeige rechts daneben: ihre gemessene Breite (--hud-w, table-view.js) plus Abstand */
+  max-width: calc(100% - 12px - var(--hud-w, 110px) - 16px); }
+.tisch:not(.hoch) .leiste { max-width: calc(100% - 104px - var(--hud-w, 110px) - 16px); }
 .leiste button { min-height: 40px; min-width: 40px; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(20,22,25,.72); color: #f1ede7; cursor: pointer; font-size: 15px; }
 .leiste .filter { display: inline-flex; gap: 2px; }
 .leiste .filter button[aria-pressed="true"] { background: var(--acc); }
@@ -138,6 +140,7 @@ legend { font-weight: 700; padding: 0 4px; }
   color: #fff; opacity: .6; font: 13px/1.2 ui-monospace, "SF Mono", Menlo, monospace; cursor: pointer; }
 .tisch.hoch .hud { right: 12px; }
 .hud.aus { opacity: .3; }
+.tisch.schmal .hud { white-space: pre; text-align: right; top: max(8px, env(safe-area-inset-top)); }
 .tisch-hell .hud { color: #2a241e; }
 .gross { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(0,0,0,.78); z-index: 3; }
 .gross canvas { border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
