@@ -10,6 +10,7 @@ import { gridSize, regionMask, regionRect } from '../table/region.js';
 import { diagDrawTimer } from './diag.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
+const EDGE_SPEED = 0.48; // px je ms beim Schieben am Rand
 const FEIER_MS = 2000; // so lange steht das fertige Bild allein (spiel.md, 5.5)
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -902,7 +903,16 @@ export class TableView {
 
   // ---------- Schleife ----------
 
+  /** Ein Fehler in einem Bild hält das Spiel nicht an: Das nächste Bild ist schon bestellt. */
   loop(now) {
+    this.raf = requestAnimationFrame(this.loop);
+    try { this.frame(now); } catch (e) {
+      this.dr.dropLayer(); this.dr.pan = null; // halb gezeichnete Ebenen verwerfen
+      if (this.lastError !== String(e)) { this.lastError = String(e); console.error(e); globalThis.reportError?.(e); }
+    }
+  }
+
+  frame(now) {
     // Zeit läuft nur bei sichtbarem Tisch (spiel.md, 6.6)
     const dt = now - this.lastTick;
     this.lastTick = now;
@@ -915,7 +925,7 @@ export class TableView {
     }
     if (this.mode === 'drag' && this.edge && now - this.edgeSince > 300) {
       // Ziehen an den Rand verschiebt den Tisch
-      const z = this.dr.view.zoom, v = 8 / z;
+      const z = this.dr.view.zoom, v = (EDGE_SPEED * Math.max(0, Math.min(dt, 50))) / z; // gleich schnell bei 30, 60 und 120 Bildern je Sekunde
       this.dr.view.x += this.edge[0] * v; this.dr.view.y += this.edge[1] * v;
       this.table.move(this.dragG, this.edge[0] * v, this.edge[1] * v);
       this.dr.lift.cx += this.edge[0] * v; this.dr.lift.cy += this.edge[1] * v;
@@ -953,7 +963,6 @@ export class TableView {
       else this.dr.draw();
       this.drawTime(performance.now() - d0);
     }
-    this.raf = requestAnimationFrame(this.loop);
   }
 
   updateHud() {

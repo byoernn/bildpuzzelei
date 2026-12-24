@@ -2,6 +2,6 @@
 
 Nicht von Hand ändern. Neu erzeugen mit `node tools/vendor-core.mjs <core-checkout> <ref>`.
 
-- Version: 0.7.2
-- Commit: f1dc372ecbd1656290f6a3f1ae5464f726d5060b
-- Dateien: `src/client/diag.js`, `src/shared/diag.js`, `src/shared/engine.js`, `src/shared/rng.js`, `src/shared/names.js`
+- Version: 0.8.1
+- Commit: 19a68e26d46e770f54d25ec029513642b3960193
+- Dateien: `src/client/diag.js`, `src/client/files.js`, `src/shared/diag.js`, `src/shared/engine.js`, `src/shared/rng.js`, `src/shared/names.js`

@@ -367,6 +367,14 @@ Maßnahme 23.12.2026 (Freigabe des Inhabers): Beim Verschieben der Ansicht zeich
 
 Nachmessung 23.12.2026 (Version 0.9.3): Verschieben 59 fps, langsamste 5 % bei 60 fps, Zeichenzeit 0,6 ms. Damit erfüllt das Handy des Inhabers alle Ziele für „gängig“. Offen: Messung auf einem schwachen Gerät und auf einem iPhone.
 
+### 4.5 Material und Licht
+
+- Tisch, Rahmen und Ablage haben gerechnete Oberflächen ohne Bilddateien (`src/render/texture.js`): Filz mit kurzen Fasern, Holz mit gewellter Maserung. Die Kacheln sind nahtlos, 512 px groß und durch einen festen Startwert immer gleich.
+- Die Zeichnung haftet am Tisch und wächst beim Zoomen mit, in Stufen von Faktor 2. Steht der Zoom, liegt die Kachel fertig in passender Größe vor. Skalieren in jedem Bild kostete beim Verschieben von 500 Teilen rund 8 Bilder pro Sekunde (52 statt 60, Messseite im Container, 24.12.2026).
+- Das Licht kommt von oben, der Rand ist dunkler. Es steht fest am Bildschirm und liegt unter den Teilen. Farben des Bildes ändern sich dadurch nicht.
+- Der Rahmen ist eine Holzleiste von 6 px mit Schatten auf dem Tisch. Innen wirkt die Fläche durch einen Schatten oben und links vertieft.
+- Farben: Filz ist ein warmes Moosgrün, Holz ein mittleres Braun, Hell ein Leinenton. Ablage, Rahmen und Knöpfe sind in allen drei Fassungen aus dem Braun der Startseite.
+
 ## 5. Zusammensetzen
 
 ### 5.1 Gruppen
@@ -454,6 +462,8 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 - Filter: Alle, Rand, Innen. Der Filter gilt für die Ablage und für lose Einzelteile auf dem Tisch. Unpassende Teile auf dem Tisch zeichnet das Spiel blass (18 % Deckkraft). Man kann sie weiter greifen. Gruppen und Teile im Rahmen bleiben voll sichtbar. Rand und Innen fehlen bei „Rand verborgen“.
 - Ein Teil aus der Ablage auf den Tisch ziehen legt es dort ab. Ein loses Teil auf die Ablage ziehen legt es zurück.
 - „Aufräumen“ legt alle losen Teile vom Tisch zurück in die Ablage.
+- Auf Geräten mit Systemleiste am unteren Rand (iPhone) rücken die Teile der Ablage um `safe-area-inset-bottom` nach oben. Die Fläche der Ablage reicht bis zum Rand.
+- Alle Knöpfe der Leiste sind mindestens 44 px groß. Zeit und Teilezahl stehen auf dunklem Grund.
 
 ### 6.3 Gesten
 
@@ -464,7 +474,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 | Ein Finger auf leerem Tisch oder auf festem Teil | Tisch verschieben; nicht bei Sperre oder gewähltem Bereich (6.5b) |
 | Zwei Finger | zoomen und verschieben |
 | Doppeltipp auf leeren Tisch | Zoom auf alles |
-| Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt. So schiebt das Ziehen aus der Ablage den Tisch nicht |
+| Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt, mit 480 px pro Sekunde bei jeder Bildrate. So schiebt das Ziehen aus der Ablage den Tisch nicht |
 | Ziehen in der Ablage | entlang der Ablage: scrollen; quer zum Tisch hin: Teil herausnehmen. Die Richtung der ersten 8 CSS-px entscheidet |
 | Langes Drücken auf Vorschaubild | Bild groß zeigen, solange der Finger liegt |
 | Wischen in der Ablage | Ablage scrollen, mit Schwung |
@@ -599,7 +609,7 @@ Alle Töne entstehen im Browser mit Web Audio (`src/ui/sound.js`). Es gibt keine
 
 ### 6.8 Diagnose
 
-Gemeinsamer Baustein aller TrueGames-Spiele (truegames-core 0.6.0, `docs/diagnose.md`). Freigabe des Inhabers vom 22.12.2026.
+Gemeinsamer Baustein aller TrueGames-Spiele (truegames-core 0.8.1, `docs/diagnose.md`). Freigabe des Inhabers vom 22.12.2026.
 
 - Standardmäßig aus. Einschalten unter Info mit dem Schalter „Diagnose (zur Fehlersuche)“ oder mit `?diag=1` in der Adresse. Bei `?diag=1` fragt das Spiel einmal nach und entfernt den Parameter.
 - Solange die Diagnose läuft, zeigt ein Band oben „Diagnose aktiv · Lauf-ID“ mit „Datei speichern“ und „Beenden“. Tisch und Seiten rücken darunter. Auf schmalen Bildschirmen kürzt sich nur der Text, nie die Lauf-ID.

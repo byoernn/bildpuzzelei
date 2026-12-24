@@ -62,7 +62,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
 | Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
 | Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage, Band der Diagnose (`diag.js`), Messseite `#/messen` (`messen.js`) | Seite |
-| Kern (Kopie) | `src/vendor/truegames-core/`, `worker/vendor/truegames-core/` | `createDiag()` und Schwärzung (Seite), `handleDiag()` (Worker) aus truegames-core 0.7.2; nur durch `tools/vendor-core.mjs` geändert | Seite, Cloudflare |
+| Kern (Kopie) | `src/vendor/truegames-core/`, `worker/vendor/truegames-core/` | `createDiag()` und Schwärzung (Seite), `handleDiag()` (Worker) aus truegames-core 0.8.1; nur durch `tools/vendor-core.mjs` geändert | Seite, Cloudflare |
 | Worker | `worker/index.js` | Route `POST /api/v1/diag` mit `handleDiag()` aus dem Kern, weiter an `truegames-diag`; alles andere liefert Cloudflare als statische Datei | Cloudflare |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |
@@ -163,6 +163,7 @@ Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotiv
 
 - Bild nicht lesbar: Hinweis mit Grund („Format nicht unterstützt“, „Bild zu klein“).
 - Speicher voll (`QuotaExceededError`): Hinweis, „Meine Bilder“ öffnen.
+- Fehler beim Zeichnen: Das nächste Bild ist schon bestellt, die Zwischenebenen fallen weg, der Fehler geht an die Diagnose. Das Spiel läuft weiter.
 - Worker-Fehler beim Schneiden: neuer Versuch auf der Seite, in Paketen.
 
 ### 8.6 Barrierefreiheit und Touch
@@ -254,7 +255,8 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Transformation | Drehung und Verschiebung einer Gruppe auf dem Tisch |
 | Einrasten | Zwei Gruppen verschmelzen, weil sie benachbart sind und fast dieselbe Transformation haben |
 | Tisch | Die Fläche, auf der man puzzelt |
-| Tischhintergrund | Farbe des Tisches: Filz, Holz oder Hell; gilt pro Gerät |
+| Tischhintergrund | Material und Farbe des Tisches: Filz, Holz oder Hell; gilt pro Gerät |
+| Kachel | Nahtloses, gerechnetes Stück Oberfläche, das sich auf Tisch, Rahmen und Ablage wiederholt |
 | Rahmen | Umriss der Puzzlefläche auf dem Tisch; Ziel für Gruppen ohne Drehung |
 | Ablage | Leiste mit losen Teilen, filterbar nach Rand und Innen |
 | Schale | Eines von drei freien Fächern der Ablage für eigene Sortierung |

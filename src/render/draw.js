@@ -1,6 +1,7 @@
 // Zeichner (spiel.md, 4.3 und 6.2): Tisch, Rahmen, Gruppen, Ablage, Trefferprüfung.
 import { MASK_DIV } from './cutter.js';
 import { piecePath } from '../cut/index.js';
+import { TILE, tile, lightMap } from './texture.js';
 
 export const TRAY = 92;      // Breite der Ablage in CSS-px
 export const CELL = 84;      // Platz je Teil in der Ablage
@@ -12,11 +13,13 @@ const FADE_MS = 700, SWEEP_MS = 1100; // Abschluss: Fugen ausblenden, Lichtlauf 
 // Zweiter Schatten beim Anheben: Versatz in Bildschirm-Pixeln, Weichheit in Tischeinheiten
 const SHADOW_DX = 6, SHADOW_DY = 10, SHADOW_BLUR = 5;
 // Tischhintergründe, wählbar im Menü
+// table, tray: Grundfarbe und Material. rim: Holzleiste des Rahmens. light: Wärme des Lichts und Dunkel am Rand.
 export const BACKGROUNDS = {
-  filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', trayText: 'rgba(255,255,255,0.6)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)', sel: '#ffd36b' },
-  holz: { table: '#5a3f2b', tray: '#46301f', trayLine: 'rgba(255,240,220,0.14)', trayText: 'rgba(255,240,220,0.7)', frame: 'rgba(255,240,220,0.50)', frameFill: 'rgba(0,0,0,0.16)', sel: '#ffe08a' },
-  hell: { table: '#e9e4dc', tray: '#d9d2c7', trayLine: 'rgba(0,0,0,0.10)', trayText: 'rgba(0,0,0,0.65)', frame: 'rgba(60,50,40,0.45)', frameFill: 'rgba(0,0,0,0.06)', sel: '#1f5fbf' },
+  filz: { table: '#4b5539', kind: 'filz', tray: '#5d412b', rim: '#80593a', light: [0.13, 0.5], trayText: 'rgba(255,240,220,0.8)', frame: 'rgba(255,240,215,0.30)', frameFill: 'rgba(20,16,8,0.26)', sel: '#ffd36b' },
+  holz: { table: '#7b5637', kind: 'holz', tray: '#4a3222', rim: '#5a3d28', light: [0.14, 0.5], trayText: 'rgba(255,240,220,0.8)', frame: 'rgba(255,240,220,0.32)', frameFill: 'rgba(25,14,6,0.30)', sel: '#ffe08a' },
+  hell: { table: '#e6dccb', kind: 'filz', tray: '#cfb48e', rim: '#b48c5f', light: [0.10, 0.20], trayText: 'rgba(50,34,18,0.85)', frame: 'rgba(60,45,30,0.35)', frameFill: 'rgba(70,50,30,0.10)', sel: '#1f5fbf' },
 };
+const RIM = 6; // Breite der Rahmenleiste in Bildschirm-px
 let COLORS = BACKGROUNDS.filz;
 
 export class Drawer {
@@ -199,11 +202,9 @@ export class Drawer {
   }
 
   /** Tisch ohne Ablage und Tipp: Hintergrund, Rahmen, Gruppen, Bereich. */
-  drawTable(ctx, skip = -1) {
+  drawTable(ctx, skip = -1, ground = true) {
     const { dpr } = this;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = COLORS.table;
-    ctx.fillRect(0, 0, this.W, this.H);
+    if (ground) this.drawGround(ctx);
     this.drawFrame(ctx);
     const T = this.table;
     if (this.whole && this.image) {
@@ -267,6 +268,45 @@ export class Drawer {
     }
     ctx.restore();
   }
+
+  // ---------- Material und Licht (spiel.md, 4.5) ----------
+
+  /**
+   * Tisch: Die Zeichnung des Materials haftet am Tisch und wächst beim Zoomen mit, in Stufen von Faktor 2.
+   * Das Licht steht dagegen fest am Bildschirm. Darum liegt es nicht in der Ebene beim Verschieben.
+   */
+  drawGround(ctx) {
+    const { dpr, view, W, H } = this;
+    let s = view.zoom * 1.2;
+    s *= 2 ** -Math.round(Math.log2(s));
+    const size = Math.round((TILE * s * dpr) / 2), base = tile(COLORS.kind, COLORS.table), key = `${size}${this.bg}`;
+    // Steht der Zoom, liegt die Kachel fertig in passender Größe vor: Skalieren in jedem Bild kostet beim Verschieben Bilder.
+    if (this.groundKey !== key && this.groundLast === key) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const x = c.getContext('2d');
+      x.imageSmoothingQuality = 'medium';
+      x.drawImage(base, 0, 0, size, size);
+      this.ground = c; this.groundKey = key;
+    }
+    this.groundLast = key;
+    const ready = this.groundKey === key, k = ready ? 1 : size / TILE;
+    const wrap = (v) => { const r = Math.round(v); return -(((r % size) + size) % size); };
+    ctx.setTransform(k, 0, 0, k, wrap(view.x * view.zoom * dpr), wrap(view.y * view.zoom * dpr));
+    ctx.fillStyle = ctx.createPattern(ready ? this.ground : base, 'repeat');
+    ctx.fillRect(0, 0, (W * dpr + size) / k, (H * dpr + size) / k);
+    const w = Math.round(W * dpr), h = Math.round(H * dpr), lk = `${w}x${h}${this.bg}`;
+    if (this.lightKey !== lk) {
+      this.light = document.createElement('canvas');
+      this.light.width = w; this.light.height = h;
+      this.light.getContext('2d').drawImage(lightMap(w, h, ...COLORS.light), 0, 0, w, h);
+      this.lightKey = lk;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.light, 0, 0);
+  }
+
+  pattern(ctx, kind, color) { return ctx.createPattern(tile(kind, color), 'repeat'); }
 
   // ---------- Tipp (spiel.md, 6.5a) ----------
 
@@ -349,6 +389,7 @@ export class Drawer {
   drawFrame(ctx) {
     const { dpr, view } = this, F = this.net.frame, z = view.zoom;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, -view.x * z * dpr, -view.y * z * dpr);
+    if (this.table.frame) this.drawRim(ctx, F, z);
     ctx.fillStyle = COLORS.frameFill;
     ctx.fillRect(F.x, F.y, F.w, F.h);
     if (this.ghost && this.image) {
@@ -359,10 +400,39 @@ export class Drawer {
       ctx.restore();
     }
     if (this.table.frame) {
-      ctx.lineWidth = 1.5 / z;
+      // Vertiefung: Die Leiste wirft innen oben und links einen Schatten
+      const d = 12 / z;
+      for (const [x1, y1, w, h] of [[0, d, F.w, d], [d, 0, d, F.h]]) {
+        const g = ctx.createLinearGradient(F.x, F.y, F.x + x1, F.y + y1);
+        g.addColorStop(0, 'rgba(0,0,0,0.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(F.x, F.y, w, h);
+      }
+      ctx.lineWidth = 1 / z;
       ctx.strokeStyle = COLORS.frame;
-      ctx.strokeRect(F.x, F.y, F.w, F.h);
+      ctx.beginPath(); ctx.moveTo(F.x, F.y + F.h); ctx.lineTo(F.x + F.w, F.y + F.h); ctx.lineTo(F.x + F.w, F.y); ctx.stroke();
     }
+  }
+
+  /** Holzleiste um die Puzzlefläche: Schatten auf dem Tisch, Fläche, helle Kante oben links, dunkle unten rechts. */
+  drawRim(ctx, F, z) {
+    const b = RIM / z, box = (o, dx = 0, dy = 0) => { ctx.beginPath(); ctx.roundRect(F.x - o + dx, F.y - o + dy, F.w + 2 * o, F.h + 2 * o, Math.max(0, o)); };
+    // Weicher Schatten aus wenigen Lagen, ohne shadowBlur
+    for (let i = 5; i >= 1; i--) { box(b + (i * 1.8) / z, 1.5 / z, 4 / z); ctx.fillStyle = 'rgba(0,0,0,0.085)'; ctx.fill(); }
+    ctx.save();
+    box(b); ctx.clip();
+    ctx.save();
+    ctx.scale(0.5 / z, 0.5 / z); // Maserung in fester Bildschirmgröße
+    ctx.fillStyle = this.pattern(ctx, 'holz', COLORS.rim);
+    const q = 2 * z;
+    for (const [x, y, w, h] of [[F.x - b, F.y - b, F.w + 2 * b, b], [F.x - b, F.y + F.h, F.w + 2 * b, b], [F.x - b, F.y, b, F.h], [F.x + F.w, F.y, b, F.h]]) ctx.fillRect(x * q, y * q, w * q, h * q);
+    ctx.restore();
+    ctx.lineWidth = 2.4 / z;
+    ctx.strokeStyle = 'rgba(255,232,196,0.42)';
+    ctx.beginPath(); ctx.moveTo(F.x - b, F.y + F.h + b); ctx.lineTo(F.x - b, F.y - b); ctx.lineTo(F.x + F.w + b, F.y - b); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.40)';
+    ctx.beginPath(); ctx.moveTo(F.x + F.w + b, F.y - b); ctx.lineTo(F.x + F.w + b, F.y + F.h + b); ctx.lineTo(F.x - b, F.y + F.h + b); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = COLORS.table; ctx.fillRect(F.x, F.y, F.w, F.h);
   }
 
   /** Bereich: Rest des Rahmens abdunkeln, Bereich umranden. Liegt über den Teilen, damit er sichtbar bleibt. */
@@ -513,11 +583,18 @@ export class Drawer {
 
   drawTray(ctx) {
     const { dpr } = this, R = this.trayRect, T = this.table;
+    // Holzablage: Im Querformat läuft die Maserung mit der Ablage nach unten
+    ctx.setTransform(dpr / 2, 0, 0, dpr / 2, 0, 0);
+    if (!this.portrait) { ctx.translate(2 * this.W, 0); ctx.rotate(Math.PI / 2); }
+    ctx.fillStyle = this.pattern(ctx, 'holz', COLORS.tray);
+    if (this.portrait) ctx.fillRect(2 * R.x, 2 * R.y, 2 * R.w, 2 * R.h); else ctx.fillRect(0, 0, 2 * R.h, 2 * R.w);
+    // Helle Kante zum Tisch, darunter die Vertiefung
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = COLORS.tray;
-    ctx.fillRect(R.x, R.y, R.w, R.h);
-    ctx.fillStyle = COLORS.trayLine;
-    if (this.portrait) ctx.fillRect(R.x, R.y, R.w, 1); else ctx.fillRect(R.x, R.y, 1, R.h);
+    const deep = this.portrait ? ctx.createLinearGradient(0, R.y, 0, R.y + 18) : ctx.createLinearGradient(R.x, 0, R.x + 18, 0);
+    deep.addColorStop(0, 'rgba(0,0,0,0.42)'); deep.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = deep; ctx.fillRect(R.x, R.y, R.w, R.h);
+    ctx.fillStyle = 'rgba(255,232,196,0.38)';
+    if (this.portrait) ctx.fillRect(R.x, R.y, R.w, 1.5); else ctx.fillRect(R.x, R.y, 1.5, R.h);
     ctx.imageSmoothingQuality = 'medium'; // Teile sind hier stark verkleinert: ohne Zwischenstufen werden die Kanten treppig
     const items = this.trayItems();
     const k0 = Math.max(0, Math.floor((this.trayScroll - 4) / CELL)) * this.trayRows;
@@ -589,11 +666,12 @@ export class Drawer {
       const keep = { W: this.W, H: this.H, area: this.area, view: this.view };
       this.view = { ...view, x: view.x - m / z, y: view.y - m / z };
       this.W = W; this.H = H; this.area = { w: this.area.w + 2 * m, h: this.area.h + 2 * m };
-      try { this.drawTable(canvas.getContext('2d')); } finally { Object.assign(this, keep); }
+      try { const c = canvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); this.drawTable(c, -1, false); } finally { Object.assign(this, keep); }
       this.pan = P;
     }
     const [ox, oy] = off();
     const ctx = this.ctx;
+    this.drawGround(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(P.canvas, Math.round(ox * dpr), Math.round(oy * dpr), this.canvas.width, this.canvas.height, 0, 0, this.canvas.width, this.canvas.height);
     if (!this.whole && !this.feier) this.drawTray(ctx);

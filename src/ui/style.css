@@ -1,7 +1,7 @@
 /* Bildpuzzelei: ruhige Fläche, warme Akzente. Keine Fremd-Schriften (spiel.md, 1). */
 :root {
   --bg: #f6f1e9; --bg2: #efe6d8; --panel: #fffcf7; --ink: #221d18; --muted: #6f655b; --line: #e2d8ca;
-  --acc: #c4532d; --acc2: #e8a33d; --acc-ink: #fff; --table: #2f3a36;
+  --acc: #c4532d; --acc2: #e8a33d; --acc-ink: #fff; --table: #4b5539;
   --shadow: 0 1px 2px rgba(60,40,20,.08), 0 8px 24px rgba(60,40,20,.10);
   --round: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
   --r: 12px; --gap: 16px;
@@ -135,16 +135,15 @@ legend { font-weight: 700; padding: 0 4px; }
   /* Platz für die Anzeige rechts daneben: ihre gemessene Breite (--hud-w, table-view.js) plus Abstand */
   max-width: calc(100% - 12px - var(--hud-w, 110px) - 16px); }
 .tisch:not(.hoch) .leiste { max-width: calc(100% - var(--ablage, 92px) - 12px - var(--hud-w, 110px) - 16px); }
-.leiste button { min-height: 40px; min-width: 40px; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(20,22,25,.72); color: #f1ede7; cursor: pointer; font-size: 15px; }
+.leiste button { min-height: 44px; min-width: 44px; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(48,33,22,.86); color: #f1ede7; cursor: pointer; font-size: 15px; }
 .leiste .filter { display: inline-flex; gap: 2px; }
 .leiste .filter button[aria-pressed="true"] { background: var(--acc); }
 .leiste .vorschau { padding: 2px; } .leiste .vorschau canvas { width: 36px; height: 36px; display: block; border-radius: 6px; }
-.hud { position: absolute; top: max(12px, env(safe-area-inset-top)); right: calc(var(--ablage, 92px) + 12px); padding: 4px 8px; border: 0; border-radius: 8px; background: transparent;
-  color: #fff; opacity: .6; font: 13px/1.2 ui-monospace, "SF Mono", Menlo, monospace; cursor: pointer; }
+.hud { position: absolute; top: max(12px, env(safe-area-inset-top)); right: calc(var(--ablage, 92px) + 12px); padding: 6px 9px; border: 0; border-radius: 10px; background: rgba(48,33,22,.78);
+  color: #f6efe4; font: 13px/1.2 ui-monospace, "SF Mono", Menlo, monospace; cursor: pointer; }
 .tisch.hoch .hud { right: 12px; }
-.hud.aus { opacity: .3; }
+.hud.aus { opacity: .5; }
 .tisch.schmal .hud { white-space: pre; text-align: right; top: max(8px, env(safe-area-inset-top)); }
-.tisch-hell .hud { color: #2a241e; }
 .gross { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(0,0,0,.78); z-index: 3; }
 .gross canvas { border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .gross .bild { position: relative; line-height: 0; }
@@ -171,7 +170,7 @@ legend { font-weight: 700; padding: 0 4px; }
 .tisch:not(.hoch) .ablage { width: var(--ablage, 92px); height: 100%; padding: 0 env(safe-area-inset-right) 0 0; }
 .tisch.fertig .ablage { display: none; }
 .ablage button { pointer-events: auto; cursor: pointer; border: 0; color: #f1ede7; touch-action: none; }
-.griff { position: absolute; left: 50%; bottom: 100%; width: 72px; height: 24px; margin-left: -36px; padding: 0; border-radius: 12px 12px 0 0; background: rgba(20,22,25,.72); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.griff { position: absolute; left: 50%; bottom: 100%; width: 72px; height: 24px; margin-left: -36px; padding: 0; border-radius: 12px 12px 0 0; background: rgba(48,33,22,.86); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; }
 .griff::before { content: ''; position: absolute; inset: -20px -8px 0; }
 .griff svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .offen .griff svg { transform: rotate(180deg); }
@@ -180,21 +179,21 @@ legend { font-weight: 700; padding: 0 4px; }
 .tisch:not(.hoch) .griff svg { transform: rotate(-90deg); } .tisch:not(.hoch) .offen .griff svg { transform: rotate(90deg); }
 .ablage-leiste { position: absolute; top: 4px; left: 6px; right: 6px; display: flex; justify-content: space-between; gap: 6px; }
 .schalen { display: flex; gap: 4px; }
-.ablage-leiste button { min-width: 48px; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: rgba(20,22,25,.45); font-size: 14px; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ablage-leiste button { min-width: 48px; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: rgba(30,19,11,.5); font-size: 14px; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .tisch:not(.hoch) .ablage-leiste { gap: 3px; left: 3px; right: calc(3px + env(safe-area-inset-right)); } .tisch:not(.hoch) .schalen { gap: 3px; }
 .tisch:not(.hoch) .ablage-leiste button { min-width: 44px; padding: 4px; flex-direction: column; gap: 1px; font-size: 12px; }
 .tisch:not(.hoch) .farbe-sort span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .schale i { width: 20px; height: 11px; border-radius: 3px 3px 11px 11px; background: #b9ada0; }
 .schale.s0 i { height: 14px; border-radius: 3px; background: transparent; border: 2px solid #b9ada0; }
 .schale.s1 i { background: #e8a33d; } .schale.s2 i { background: #6fb3c9; } .schale.s3 i { background: #d98aa8; }
-.schale[aria-pressed="true"] { background: rgba(20,22,25,.85); box-shadow: inset 0 0 0 2px #f1ede7; }
+.schale[aria-pressed="true"] { background: rgba(30,19,11,.9); box-shadow: inset 0 0 0 2px #f1ede7; }
 .schale.ziel { background: var(--acc); transform: scale(1.12); }
 .farbe-sort i { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(#d9534a, #e8a33d, #8fb04a, #4aa3a0, #4a72c4, #a05ab0, #d9534a); }
 
 /* Dialoge */
 .farben { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
 .farbe { min-height: 44px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; font-weight: 600; }
-.farbe-filz { background: #2f3a36; color: #eee; } .farbe-holz { background: #5a3f2b; color: #f6eadb; } .farbe-hell { background: #e9e4dc; color: #2a241e; }
+.farbe-filz { background: #4b5539; color: #f6efe0; } .farbe-holz { background: #7b5637; color: #f6eadb; } .farbe-hell { background: #e6dccb; color: #2a241e; }
 .farbe[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 2px var(--panel) inset; }
 
 .ueberlage { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(0,0,0,.45); padding: 16px; }

@@ -34,6 +34,20 @@ Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 2 Dinge (keine Stadt), 3 Kunst.
 - `quilt-stern` hat eine große graue Fläche zwischen den Sternen. `monarchfalter` hat links einen unscharfen Hintergrund. Beide Motive sind schwer, aber spielbar. Ersatz ist möglich.
 - Ein Stadtmotiv fehlt. Kandidat für später: Painted Ladies von Carol M. Highsmith.
 
+### Vorschlag für die nächste Auswahl (24.12.2026)
+
+Nur ein Vorschlag, nichts davon ist aufgenommen. Vor der Aufnahme sind Lizenz, Urheber und Auflösung auf der Seite der Quelle zu prüfen.
+Ziel sind Themen, die heute fehlen. „Städte und Dinge“ enthält nur zwei Quilts, unter den Tieren fehlen Säugetiere und Vögel.
+
+| Vorrang | Motiv (Nr. der Tabelle unten) | Lücke |
+| --- | --- | --- |
+| 1 | Painted Ladies (13) | erste Stadtansicht, viele Farben und Kanten |
+| 2 | Stillleben mit Blumen und Früchten (R1) | Dinge und Pflanzen, dicht gefüllt, gut für 500 und mehr Teile |
+| 3 | Bryce Canyon im Schnee (3) | Winter, starke Struktur |
+| 4 | Van Gogh aus dem All (7) | ungewöhnliche Ansicht, Wirbel ohne leere Fläche |
+| 5 | Wüstenblüte (12) | Pflanzen, warme Farben |
+| offen | je zwei Motive mit Vögeln und Säugetieren | noch kein Kandidat; Suche bei USFWS und NPS |
+
 ### Verworfen
 
 | Kandidat | Grund |
