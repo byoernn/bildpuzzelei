@@ -47,6 +47,7 @@ export class Table {
     this.rot = new Uint8Array(n);
     this.locked = new Uint8Array(n);
     this.inTray = new Uint8Array(n);
+    this.bowl = new Uint8Array(n); // Schale je Teil in der Ablage: 0 keine, sonst 1 bis 3 (spiel.md, 6.2)
     this.members = new Map();
     this.order = []; // Zeichenreihenfolge der Gruppen auf dem Tisch, unten zuerst
     this.tray = [];  // Teile in der Ablage
@@ -66,7 +67,7 @@ export class Table {
       this.group[i] = i;
       this.members.set(i, [i]);
       this.rot[i] = this.drehen ? rd.int(this.steps) : 0;
-      this.locked[i] = 0;
+      this.locked[i] = 0; this.bowl[i] = 0;
       this.gx[i] = 0; this.gy[i] = 0;
     }
     const lage = stream(seed, 'lage');
@@ -165,17 +166,19 @@ export class Table {
     if (i < 0) return false;
     this.tray.splice(i, 1);
     this.inTray[p] = 0;
+    this.bowl[p] = 0;
     this.placePieceCenter(p, x, y);
     this.order.push(this.group[p]);
     return true;
   }
 
-  /** Legt eine lose Gruppe aus einem Teil zurück in die Ablage, an Position at (Standard: vorne). */
-  putInTray(g, at = 0) {
+  /** Legt eine lose Gruppe aus einem Teil zurück in die Ablage, an Position at (Standard: vorne), wahlweise in eine Schale. */
+  putInTray(g, at = 0, bowl = 0) {
     if (this.locked[g] || this.members.get(g).length !== 1) return false;
     const i = this.order.indexOf(g);
     if (i >= 0) this.order.splice(i, 1);
     this.inTray[g] = 1;
+    this.bowl[g] = bowl;
     this.tray.splice(Math.max(0, Math.min(at, this.tray.length)), 0, g);
     return true;
   }
@@ -288,7 +291,7 @@ export class Table {
       group[i] = this.group[i];
       gx[i] = this.gx[i]; gy[i] = this.gy[i]; rot[i] = this.rot[i]; locked[i] = this.locked[i];
     }
-    return { v: 1, group, gx, gy, rot, locked, tray: Uint16Array.from(this.tray), order: Uint16Array.from(this.order) };
+    return { v: 1, group, gx, gy, rot, locked, schale: Uint8Array.from(this.bowl), tray: Uint16Array.from(this.tray), order: Uint16Array.from(this.order) };
   }
 
   load(s) {
@@ -299,6 +302,7 @@ export class Table {
       this.group[i] = s.group[i];
       this.gx[i] = s.gx[i]; this.gy[i] = s.gy[i]; this.rot[i] = s.rot[i]; this.locked[i] = s.locked?.[i] ?? 0;
       this.inTray[i] = 0;
+      this.bowl[i] = s.schale?.[i] ?? 0; // fehlt in Ständen bis Version 0.9.9
     }
     for (let i = 0; i < n; i++) {
       const g = this.group[i];

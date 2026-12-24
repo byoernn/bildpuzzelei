@@ -5,6 +5,7 @@ import { t } from '../i18n/i18n.js';
 import { settings } from '../store/settings.js';
 import { hint, placeOf } from '../table/hint.js';
 import { unlock, play } from './sound.js';
+import { pieceColors, sortByColor } from '../table/color.js';
 import { gridSize, regionMask, regionRect } from '../table/region.js';
 import { diagDrawTimer } from './diag.js';
 
@@ -46,6 +47,14 @@ export class TableView {
           <button type="button" data-act="tidy" class="aufraeumen" title="${t('tisch.tidy')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="5" rx="1"/><rect x="10" y="4" width="5" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><path d="M14 13l4 4M18 13v4h-4"/></svg><span>${t('tisch.tidy')}</span></button>
           <button type="button" data-act="fit" aria-label="${t('tisch.fit')}">⤢</button>
         </div>
+        <div class="ablage">
+          <button type="button" class="griff" data-act="tray" aria-expanded="false" aria-label="${t('tisch.tray')}"><span class="schale-nr"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <div class="ablage-leiste" role="toolbar" aria-label="${t('tisch.tray')}" hidden>
+            <span class="schalen" role="group" aria-label="${t('tisch.bowls')}">${[0, 1, 2, 3].map((k) => `
+              <button type="button" class="schale s${k}" data-bowl="${k}" aria-pressed="${k === 0}"><i aria-hidden="true"></i><span></span></button>`).join('')}</span>
+            <button type="button" class="farbe-sort" data-act="color" aria-label="${t('tisch.color')}" title="${t('tisch.color')}"><i aria-hidden="true"></i><span>${t('tisch.color.short')}</span></button>
+          </div>
+        </div>
         <div class="gross" hidden><div class="bild"><canvas></canvas><div class="raster" role="group" aria-label="${t('tisch.fokus.title')}"></div></div>
           <p class="gross-text">${t('tisch.fokus.help')}</p>
           <div class="gross-knoepfe"><button type="button" class="knopf leise" data-act="fokus-ganz" hidden>${t('tisch.fokus.all')}</button><button type="button" class="knopf" data-act="gross-zu">${t('tisch.fokus.close')}</button></div></div>
@@ -65,12 +74,16 @@ export class TableView {
     this.hudHidden = !!settings.get().hudHidden;
     if (o.net.extras.randVerborgen) this.root.querySelector('.filter').hidden = true;
 
-    const { fokus, ...v } = o.view || {};
+    const { fokus, ablage, ...v } = o.view || {};
+    this.trayV = 0; // Schwung der Ablage in px je ms
+    this.dr.trayOpen = !!ablage?.open;
+    this.dr.bowl = ablage?.bowl >= 1 && ablage.bowl <= 3 ? ablage.bowl : 0;
     this.lockOn = settings.get().lock === true;
     this.drawTime = diagDrawTimer();
     this.fokus0 = fokus;
     this.setupPreview();
     this.bind();
+    this.bindTray();
     this.resize();
     if (o.view) Object.assign(this.dr.view, v);
     else this.fitStart();
@@ -120,6 +133,8 @@ export class TableView {
   }
 
   resize() {
+    const pad = getComputedStyle(this.root.querySelector('.ablage'));
+    this.dr.safe = { b: parseFloat(pad.paddingBottom) || 0, r: parseFloat(pad.paddingRight) || 0 };
     this.dr.resize();
     const bar = this.root.querySelector('.leiste').getBoundingClientRect();
     this.dr.topInset = bar.bottom - this.canvas.getBoundingClientRect().top + 4;
@@ -128,7 +143,7 @@ export class TableView {
     this.schmal = this.dr.portrait && this.dr.W < 440;
     this.root.classList.toggle('schmal', this.schmal);
     if (this.hud) this.updateHud();
-    this.dr.clampTrayScroll();
+    this.updateTray();
     this.dirty = true;
   }
 
@@ -206,7 +221,7 @@ export class TableView {
     this.root.querySelector('.leiste').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.filter) this.setFilter(b.dataset.filter); else if (b.dataset.act === 'tidy') { this.table.tidy(); this.dirty = true; this.o.onSave(); }
+      if (b.dataset.filter) this.setFilter(b.dataset.filter); else if (b.dataset.act === 'tidy') { this.table.tidy(); this.updateTray(); this.dirty = true; this.o.onSave(); }
       else if (b.dataset.act === 'fit') this.fitAll();
       else if (b.dataset.act === 'menu') this.o.onMenu();
       else if (b.dataset.act === 'hint') this.showHint();
@@ -246,6 +261,7 @@ export class TableView {
     }
     if (this.pointers.size > 1) return;
     this.pid = e.pointerId;
+    this.trayV = 0; // Finger hält die rollende Ablage an
     if (this.dr.inTray(x, y)) {
       const p = this.dr.trayHit(x, y);
       if (p >= 0) this.touched = { p, at: performance.now() };
@@ -307,6 +323,7 @@ export class TableView {
     }
     if (this.mode === 'tray-scroll') {
       this.dr.trayScroll = this.trayScroll0 - (this.dr.portrait ? x - P.x0 : y - P.y0);
+      (this.trayTrack ??= []).push([performance.now(), this.dr.portrait ? x : y]);
       this.dr.clampTrayScroll();
       this.dirty = true;
       return;
@@ -318,6 +335,7 @@ export class TableView {
       const [tx, ty] = this.dr.toTable(x, y);
       this.dr.lift.cx = tx; this.dr.lift.cy = ty;
       this.edge = this.edgeVector(x, y);
+      this.markBowl(this.table.members.get(this.dragG).length === 1 ? this.bowlAt(x, y) : -1);
       this.dirty = true;
       return;
     }
@@ -338,6 +356,7 @@ export class TableView {
     const tap = !cancel && performance.now() - P.t0 < TAP_MS && Math.hypot(P.x - P.x0, P.y - P.y0) <= TAP_PX;
 
     if (this.mode === 'drag') this.finishDrag(P.x, P.y);
+    else if (this.mode === 'tray-scroll') { if (!cancel) this.flingTray(); this.trayTrack = null; }
     else if (this.mode === 'press' && tap) {
       const g = this.hitG;
       const [tx, ty] = this.dr.toTable(P.x, P.y);
@@ -401,11 +420,12 @@ export class TableView {
     this.mode = null;
     // Auf die Ablage gezogen: zurücklegen, wenn es ein loses Einzelteil ist
     if (x !== null && this.dr.inTray(x, y) && this.table.members.get(g)?.length === 1) {
-      const along = (this.dr.portrait ? x : y) + this.dr.trayScroll;
-      const items = this.dr.trayItems();
-      const k = Math.max(0, Math.min(items.length, Math.round((along - 4) / 84)));
+      const items = this.dr.trayItems(), bowl = this.bowlAt(x, y);
+      const k = bowl >= 0 ? items.length : Math.max(0, Math.min(items.length, this.dr.cellAt(x, y, true)));
       const at = k < items.length ? this.table.tray.indexOf(items[k]) : this.table.tray.length;
-      this.table.putInTray(g, at);
+      this.table.putInTray(g, at, bowl >= 0 ? bowl : this.dr.bowl);
+      this.markBowl(-1);
+      this.updateTray();
       this.dirty = true;
       this.o.onSave();
       return;
@@ -419,6 +439,8 @@ export class TableView {
     const r = this.table.drop(g, this.dr.view.zoom);
     this.lastDrop = r;
     this.dirty = true;
+    this.markBowl(-1);
+    this.updateTray();
     this.updateHud();
     this.o.onSave();
     if (!r.snapped && !r.framed) return;
@@ -474,7 +496,7 @@ export class TableView {
     const dr = this.dr, still = reduceMotion();
     dr.hint = null; dr.fokus = null; dr.seam = null;
     this.updateBar();
-    this.root.classList.add('feier');
+    this.root.classList.add('feier', 'fertig');
     const to = this.fitTarget(this.o.net.frame, 0.02);
     if (still) Object.assign(dr.view, to);
     else this.anim = { from: { ...dr.view }, to, t0: performance.now(), dur: 500 };
@@ -498,6 +520,9 @@ export class TableView {
     this.dirty = true;
   }
 
+  /** Fertiges Puzzle geöffnet: gleich das ganze Bild. */
+  showWhole() { this.finished = true; this.dr.whole = true; this.root.classList.add('fertig'); this.dirty = true; }
+
   endFeier() {
     if (!this.feierTimer) return;
     clearTimeout(this.feierTimer);
@@ -519,6 +544,134 @@ export class TableView {
     return [vx, vy];
   }
 
+  // ---------- Ablage: Reihen, Schwung, Farbe, Schalen (spiel.md, 6.2) ----------
+
+  bindTray() {
+    const box = this.root.querySelector('.ablage'), grip = box.querySelector('.griff');
+    // Griff: tippen schaltet um, ziehen öffnet und schließt in Zugrichtung
+    let start = null, pulled = false, byPointer = -1e9;
+    grip.addEventListener('pointerdown', (e) => { start = [e.clientX, e.clientY]; pulled = false; grip.setPointerCapture?.(e.pointerId); });
+    grip.addEventListener('pointermove', (e) => {
+      if (!start || pulled) return;
+      const pull = this.dr.portrait ? start[1] - e.clientY : start[0] - e.clientX;
+      if (Math.abs(pull) > 16) { pulled = true; this.setTrayOpen(pull > 0); }
+    });
+    // Nicht jeder Browser meldet nach dem Zeigerfang einen Klick: Loslassen schaltet um, der Klick zählt nur für die Tastatur
+    grip.addEventListener('pointerup', () => { if (start && !pulled) this.setTrayOpen(!this.dr.trayOpen); start = null; byPointer = performance.now(); });
+    grip.addEventListener('pointercancel', () => { start = null; });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b === grip) { if (performance.now() - byPointer > 700) this.setTrayOpen(!this.dr.trayOpen); }
+      else if (b.dataset.bowl) this.setBowl(+b.dataset.bowl);
+      else if (b.dataset.act === 'color') this.sortColor();
+    });
+  }
+
+  setTrayOpen(on) {
+    const dr = this.dr, v = dr.view;
+    if (dr.trayOpen === on) return;
+    if (this.anim) { Object.assign(v, this.anim.to); this.anim = null; }
+    // War alles eingepasst, passt es sich neu ein. Sonst bleiben Mitte des freien Tisches und Zoom gleich.
+    const whole = Math.abs(v.zoom / this.fitTarget(this.contentRect(), 0.02).zoom - 1) < 0.02;
+    const [cx, cy] = dr.toTable(dr.area.w / 2, ((dr.topInset || 0) + dr.area.h) / 2), first = Math.round(dr.trayScroll / 84) * dr.trayRows;
+    dr.trayOpen = on;
+    dr.layout();
+    dr.trayScroll = Math.floor(first / dr.trayRows) * 84;
+    this.trayV = 0;
+    this.updateTray();
+    if (whole) this.fitStart();
+    else {
+      const m = [dr.area.w / 2, ((dr.topInset || 0) + dr.area.h) / 2];
+      v.x = cx - m[0] / v.zoom; v.y = cy - m[1] / v.zoom;
+    }
+    this.clampView();
+    this.dirty = true;
+    this.o.onSave();
+  }
+
+  /** Zeigt Schale k (0: Teile ohne Schale). */
+  setBowl(k) {
+    this.dr.bowl = k;
+    this.dr.trayScroll = 0; this.trayV = 0;
+    this.updateTray();
+    this.live.textContent = this.bowlLabel(k);
+    this.dirty = true;
+    this.o.onSave();
+  }
+
+  bowlLabel(k) {
+    const n = this.table.tray.reduce((s, p) => s + (this.table.bowl[p] === k ? 1 : 0), 0);
+    return k ? t('tisch.bowl', { k, n }) : t('tisch.bowl.none', { n });
+  }
+
+  /** Schale unter dem Bildschirmpunkt, sonst −1. */
+  bowlAt(x, y) {
+    if (!this.dr.trayOpen || !this.dr.inTray(x, y)) return -1;
+    const c = this.canvas.getBoundingClientRect();
+    for (const b of this.root.querySelectorAll('[data-bowl]')) {
+      const r = b.getBoundingClientRect();
+      if (x + c.left >= r.left - 3 && x + c.left <= r.right + 3 && y + c.top >= r.top - 6 && y + c.top <= r.bottom + 6) return +b.dataset.bowl;
+    }
+    return -1;
+  }
+
+  /** Hebt die Schale hervor, in die das gezogene Teil fallen würde. */
+  markBowl(k) {
+    if (k === (this.marked ?? -1)) return;
+    this.marked = k;
+    for (const b of this.root.querySelectorAll('[data-bowl]')) b.classList.toggle('ziel', +b.dataset.bowl === k);
+  }
+
+  sortColor() {
+    const { image, net } = this.o, T = this.table;
+    if (!this.rgb) {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, net.c * 8); c.height = Math.max(1, net.r * 8);
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.imageSmoothingQuality = 'medium';
+      g.drawImage(image, 0, 0, c.width, c.height);
+      this.rgb = pieceColors(net, g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    }
+    T.tray = sortByColor(T.tray, this.rgb);
+    this.dr.trayScroll = 0; this.trayV = 0;
+    this.live.textContent = t('tisch.color.done');
+    this.dirty = true;
+    this.o.onSave();
+  }
+
+  /** Startet den Schwung aus der Bewegung der letzten 100 ms. */
+  flingTray() {
+    const now = performance.now(), tr = (this.trayTrack || []).filter((s) => now - s[0] < 100);
+    if (tr.length < 2 || reduceMotion()) return;
+    const a = tr[0], b = tr[tr.length - 1];
+    const v = -(b[1] - a[1]) / Math.max(8, b[0] - a[0]);
+    this.trayV = Math.abs(v) > 0.15 ? Math.max(-6, Math.min(6, v)) : 0;
+  }
+
+  /** Knöpfe, Zähler und Lage der Ablage an den Stand anpassen. */
+  updateTray() {
+    const dr = this.dr, box = this.root.querySelector('.ablage'), R = dr.trayRect, T = this.table;
+    dr.clampTrayScroll();
+    dr.trayText = dr.bowl ? t('tisch.bowl.empty') : '';
+    box.classList.toggle('offen', dr.trayOpen);
+    this.root.style.setProperty('--ablage', `${dr.portrait ? R.h : R.w}px`);
+    // Im Querformat macht die offene Ablage die Leiste schmaler: Sie kann umbrechen
+    dr.topInset = this.root.querySelector('.leiste').getBoundingClientRect().bottom - this.canvas.getBoundingClientRect().top + 4;
+    const grip = box.querySelector('.griff');
+    grip.setAttribute('aria-expanded', String(dr.trayOpen));
+    grip.querySelector('.schale-nr').textContent = dr.bowl || '';
+    box.querySelector('.ablage-leiste').hidden = !dr.trayOpen;
+    const count = [0, 0, 0, 0];
+    for (const p of T.tray) count[T.bowl[p]]++;
+    for (const b of box.querySelectorAll('[data-bowl]')) {
+      const k = +b.dataset.bowl;
+      b.setAttribute('aria-pressed', String(k === dr.bowl));
+      b.setAttribute('aria-label', this.bowlLabel(k));
+      b.querySelector('span').textContent = count[k];
+    }
+  }
+
   // ---------- Tipp (spiel.md, 6.5a) ----------
 
   showHint() {
@@ -535,6 +688,8 @@ export class TableView {
     dr.hint = { p, t0: now, until: now + 2500, still };
     // Teil in der Ablage: Filter passend stellen und hinscrollen
     if (T.inTray[p]) {
+      this.trayV = 0;
+      if (T.bowl[p] !== dr.bowl) this.setBowl(T.bowl[p]);
       if (!dr.trayItems().includes(p)) this.setFilter('alle');
       if (!dr.trayItems().includes(p)) this.setFokus(null); // Bereich ist fertig: Tipp zeigt ein Teil von woanders
       dr.scrollTrayTo(p);
@@ -657,6 +812,15 @@ export class TableView {
       play('turn');
       if (dr.lift?.g !== g) { T.toTop(g); this.afterDrop(g); this.select(this.kbAfter(g), false); }
       this.dirty = true;
+    } else if (/^[1-3]$/.test(k) && g >= 0 && T.members.get(g).length === 1) {
+      // Gewähltes Teil in Schale 1 bis 3 legen
+      e.preventDefault();
+      dr.lift = null;
+      T.putInTray(g, T.tray.length, +k);
+      this.select(-1, false);
+      this.updateTray();
+      this.live.textContent = this.bowlLabel(+k);
+      this.o.onSave();
     } else if (k === ' ') {
       e.preventDefault();
       this.kbDrop();
@@ -758,6 +922,15 @@ export class TableView {
       this.dr.dropLayer();
       this.dirty = true;
     }
+    if (this.trayV && dt > 0) {
+      // Schwung: klingt mit 325 ms Zeitkonstante ab, unabhängig von der Bildrate
+      const d = Math.min(dt, 50), at = this.dr.trayScroll + this.trayV * d;
+      this.dr.trayScroll = at;
+      this.dr.clampTrayScroll();
+      this.trayV *= Math.exp(-d / 325);
+      if (this.dr.trayScroll !== at || Math.abs(this.trayV) < 0.02) this.trayV = 0;
+      this.dirty = true;
+    }
     if (this.anim) {
       const a = this.anim, k = Math.min(1, (now - a.t0) / a.dur), e = 1 - (1 - k) ** 3;
       for (const key of ['x', 'y', 'zoom']) this.dr.view[key] = a.from[key] + (a.to[key] - a.from[key]) * e;
@@ -776,7 +949,7 @@ export class TableView {
       this.dirty = false;
       const d0 = performance.now();
       if (this.mode === 'drag' && this.dr.lift) this.dr.drawDrag();
-      else if (this.mode === 'pan' && !this.anim) this.dr.drawPan();
+      else if ((this.mode === 'pan' || this.mode === 'tray-scroll' || this.trayV) && !this.anim) this.dr.drawPan();
       else this.dr.draw();
       this.drawTime(performance.now() - d0);
     }
@@ -803,6 +976,6 @@ export class TableView {
 
   viewState() {
     const F = this.dr.fokus;
-    return { ...this.dr.view, fokus: F ? { g: F.g, k: F.k } : null };
+    return { ...this.dr.view, fokus: F ? { g: F.g, k: F.k } : null, ablage: { open: this.dr.trayOpen, bowl: this.dr.bowl } };
   }
 }

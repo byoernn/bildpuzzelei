@@ -377,7 +377,7 @@ async function screenPuzzle(id) {
   });
   if (!persistent) toast(t('error.storage'));
   if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save, sound: soundStats };
-  if (table.isDone()) { view.finished = true; view.dr.whole = true; view.dirty = true; showDone(rec, view); }
+  if (table.isDone()) { view.showWhole(); showDone(rec, view); }
   current = {
     leave() {
       save();

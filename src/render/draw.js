@@ -4,6 +4,7 @@ import { piecePath } from '../cut/index.js';
 
 export const TRAY = 92;      // Breite der Ablage in CSS-px
 export const CELL = 84;      // Platz je Teil in der Ablage
+const BAR = 52;              // Höhe der Knopfzeile in der offenen Ablage
 const SPIN_MS = 120;          // Dauer der Drehanimation
 export const GLIDE_MS = 100;  // Einrasten: Gleiten an den Platz (spiel.md, 5.2)
 const SEAM_MS = 380;          // Lichtlinie an der neuen Fuge
@@ -12,9 +13,9 @@ const FADE_MS = 700, SWEEP_MS = 1100; // Abschluss: Fugen ausblenden, Lichtlauf 
 const SHADOW_DX = 6, SHADOW_DY = 10, SHADOW_BLUR = 5;
 // Tischhintergründe, wählbar im Menü
 export const BACKGROUNDS = {
-  filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)', sel: '#ffd36b' },
-  holz: { table: '#5a3f2b', tray: '#46301f', trayLine: 'rgba(255,240,220,0.14)', frame: 'rgba(255,240,220,0.50)', frameFill: 'rgba(0,0,0,0.16)', sel: '#ffe08a' },
-  hell: { table: '#e9e4dc', tray: '#d9d2c7', trayLine: 'rgba(0,0,0,0.10)', frame: 'rgba(60,50,40,0.45)', frameFill: 'rgba(0,0,0,0.06)', sel: '#1f5fbf' },
+  filz: { table: '#2f3a36', tray: '#242c29', trayLine: 'rgba(255,255,255,0.10)', trayText: 'rgba(255,255,255,0.6)', frame: 'rgba(255,255,255,0.42)', frameFill: 'rgba(0,0,0,0.14)', sel: '#ffd36b' },
+  holz: { table: '#5a3f2b', tray: '#46301f', trayLine: 'rgba(255,240,220,0.14)', trayText: 'rgba(255,240,220,0.7)', frame: 'rgba(255,240,220,0.50)', frameFill: 'rgba(0,0,0,0.16)', sel: '#ffe08a' },
+  hell: { table: '#e9e4dc', tray: '#d9d2c7', trayLine: 'rgba(0,0,0,0.10)', trayText: 'rgba(0,0,0,0.65)', frame: 'rgba(60,50,40,0.45)', frameFill: 'rgba(0,0,0,0.06)', sel: '#1f5fbf' },
 };
 let COLORS = BACKGROUNDS.filz;
 
@@ -27,6 +28,9 @@ export class Drawer {
     this.view = { x: 0, y: 0, zoom: 1 };
     this.trayScroll = 0;
     this.trayFilter = 'alle';
+    this.trayOpen = false;    // aufgezogen: mehrere Reihen (spiel.md, 6.2)
+    this.bowl = 0;            // gezeigte Schale, 0: Teile ohne Schale
+    this.safe = { b: 0, r: 0 }; // Abstand zur Systemleiste unten und rechts
     this.fokus = null;        // { g, k, mask, rect }: gewählter Bereich (spiel.md, 6.5b)
     this.ghost = false;       // Bild im Rahmen
     this.glide = null;        // { map: Teil → [dx, dy], t0 }: Teile gleiten an den Platz
@@ -58,10 +62,21 @@ export class Drawer {
     this.canvas.width = Math.round(r.width * this.dpr);
     this.canvas.height = Math.round(r.height * this.dpr);
     this.portrait = this.H >= this.W;
-    // Tischfläche ohne Ablage
-    this.area = this.portrait ? { w: this.W, h: this.H - TRAY } : { w: this.W - TRAY, h: this.H };
-    this.trayRect = this.portrait ? { x: 0, y: this.H - TRAY, w: this.W, h: TRAY } : { x: this.W - TRAY, y: 0, w: TRAY, h: this.H };
+    this.layout();
     this.layer = null;
+    this.pan = null;
+  }
+
+  /** Teilt die Fläche in Tisch und Ablage. Offen nimmt die Ablage höchstens rund die Hälfte ein. */
+  layout() {
+    const { W, H, portrait, safe } = this;
+    const fits = Math.floor(((portrait ? H : W) * 0.5 - (portrait ? BAR : 0)) / CELL);
+    this.trayRows = this.trayOpen ? Math.max(2, Math.min(4, fits)) : 1;
+    this.trayBar = this.trayOpen ? BAR : 0;
+    const size = TRAY + (this.trayRows - 1) * CELL + (portrait ? this.trayBar + safe.b : safe.r);
+    this.area = portrait ? { w: W, h: H - size } : { w: W - size, h: H };
+    this.trayRect = portrait ? { x: 0, y: H - size, w: W, h: size } : { x: W - size, y: 0, w: size, h: H };
+    this.dropLayer();
     this.pan = null;
   }
 
@@ -96,23 +111,41 @@ export class Drawer {
   // ---------- Ablage ----------
 
   trayItems() {
-    const T = this.table, f = this.trayFilter, m = this.fokus?.mask;
-    if (f === 'alle' && !m) return T.tray;
-    return T.tray.filter((p) => (!m || m[p]) && (f === 'alle' || this.net.pieces[p].border === (f === 'rand')));
+    const T = this.table, f = this.trayFilter, m = this.fokus?.mask, b = this.bowl;
+    return T.tray.filter((p) => T.bowl[p] === b && (!m || m[p]) && (f === 'alle' || this.net.pieces[p].border === (f === 'rand')));
   }
 
-  trayLength() { return this.trayItems().length * CELL + 8; }
+  trayLength() { return Math.ceil(this.trayItems().length / this.trayRows) * CELL + 8; }
+
+  /** Sichtbare Länge der Ablage in Laufrichtung. Im Querformat nimmt die Knopfzeile oben Platz weg. */
+  trayLen() { return this.portrait ? this.trayRect.w : this.trayRect.h - this.trayBar; }
+
+  /** Bildschirmpunkt der Mitte von Feld k. Felder füllen erst quer, dann längs. */
+  cellCenter(k) {
+    const R = this.trayRect, along = 4 + Math.floor(k / this.trayRows) * CELL + CELL / 2 - this.trayScroll;
+    const across = 4 + (k % this.trayRows) * CELL + CELL / 2;
+    return this.portrait ? [along, R.y + this.trayBar + across] : [R.x + across, this.trayBar + along];
+  }
+
+  /** Feld unter dem Bildschirmpunkt (auch hinter dem letzten Teil). Mit gap: Lücke, in die ein abgelegtes Teil kommt. */
+  cellAt(sx, sy, gap = false) {
+    const R = this.trayRect, bar = this.trayBar;
+    const along = (this.portrait ? sx : sy - bar) + this.trayScroll - 4;
+    const across = Math.max(0, Math.min(this.trayRows - 1, Math.floor(((this.portrait ? sy - R.y - bar : sx - R.x) - 4) / CELL)));
+    const shift = gap && this.trayRows === 1 ? 0.5 : 0;
+    return Math.floor(along / CELL + shift) * this.trayRows + across;
+  }
 
   clampTrayScroll() {
-    const len = this.portrait ? this.trayRect.w : this.trayRect.h;
+    const len = this.trayLen();
     this.trayScroll = Math.max(0, Math.min(this.trayScroll, this.trayLength() - len));
   }
 
   /** Teil in der Ablage unter dem Bildschirmpunkt, sonst −1. */
   trayHit(sx, sy) {
     if (!this.inTray(sx, sy)) return -1;
-    const along = (this.portrait ? sx : sy) + this.trayScroll - 4;
-    const k = Math.floor(along / CELL);
+    if ((this.portrait ? sy - this.trayRect.y : sy) < this.trayBar) return -1;
+    const k = this.cellAt(sx, sy);
     const items = this.trayItems();
     return k >= 0 && k < items.length ? items[k] : -1;
   }
@@ -280,9 +313,7 @@ export class Drawer {
     } else {
       const k = this.trayItems().indexOf(p);
       if (k >= 0) {
-        const R = this.trayRect;
-        const along = 4 + k * CELL + CELL / 2 - this.trayScroll;
-        const cx = this.portrait ? along : R.x + R.w / 2, cy = this.portrait ? R.y + R.h / 2 : along;
+        const [cx, cy] = this.cellCenter(k);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.lineWidth = 3;
         ctx.strokeStyle = `rgba(255,236,170,${a})`;
@@ -311,8 +342,7 @@ export class Drawer {
   scrollTrayTo(p) {
     const k = this.trayItems().indexOf(p);
     if (k < 0) return;
-    const len = this.portrait ? this.trayRect.w : this.trayRect.h;
-    this.trayScroll = 4 + k * CELL + CELL / 2 - len / 2;
+    this.trayScroll = 4 + Math.floor(k / this.trayRows) * CELL + CELL / 2 - this.trayLen() / 2;
     this.clampTrayScroll();
   }
 
@@ -490,16 +520,19 @@ export class Drawer {
     if (this.portrait) ctx.fillRect(R.x, R.y, R.w, 1); else ctx.fillRect(R.x, R.y, 1, R.h);
     ctx.imageSmoothingQuality = 'medium'; // Teile sind hier stark verkleinert: ohne Zwischenstufen werden die Kanten treppig
     const items = this.trayItems();
-    const len = this.portrait ? R.w : R.h;
-    const k0 = Math.max(0, Math.floor((this.trayScroll - 4) / CELL));
-    const k1 = Math.min(items.length, Math.ceil((this.trayScroll + len) / CELL) + 1);
+    const k0 = Math.max(0, Math.floor((this.trayScroll - 4) / CELL)) * this.trayRows;
+    const k1 = Math.min(items.length, (Math.ceil((this.trayScroll + this.trayLen()) / CELL) + 1) * this.trayRows);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(R.x, R.y + this.trayBar, R.w, R.h - this.trayBar); ctx.clip();
+    if (!items.length && this.trayText) {
+      ctx.fillStyle = COLORS.trayText; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(this.trayText, R.x + R.w / 2, R.y + this.trayBar + (R.h - this.trayBar) / 2, R.w - 16);
+    }
     for (let k = k0; k < k1; k++) {
       const p = items[k];
       const P = this.pieces[p];
       if (!P) continue;
-      const along = 4 + k * CELL + CELL / 2 - this.trayScroll;
-      const cx = this.portrait ? along : R.x + R.w / 2;
-      const cy = this.portrait ? R.y + R.h / 2 : along;
+      const [cx, cy] = this.cellCenter(k);
       const s = (CELL * 0.9) / Math.max(P.bw, P.bh);
       ctx.setTransform(dpr * s, 0, 0, dpr * s, cx * dpr, cy * dpr);
       const g = T.group[p];
@@ -507,6 +540,7 @@ export class Drawer {
       if (a) ctx.rotate((a * Math.PI) / 180);
       ctx.drawImage(P.bmp, -P.bw / 2, -P.bh / 2, P.bw, P.bh);
     }
+    ctx.restore();
     ctx.imageSmoothingQuality = 'low';
   }
 

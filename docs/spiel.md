@@ -445,7 +445,10 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 ### 6.2 Tisch und Ablage
 
 - Der Tisch ist eine große Fläche. Der Rahmen liegt in der Mitte.
-- Die Ablage ist eine Leiste: im Hochformat unten, im Querformat rechts. Sie zeigt lose Teile in einer Reihe und scrollt.
+- Die Ablage ist eine Leiste: im Hochformat unten, im Querformat rechts. Sie zeigt lose Teile in einer Reihe und scrollt. Nach einem Wischer rollt sie mit Schwung weiter und klingt ab (Zeitkonstante 325 ms). Antippen hält sie an. Bei reduzierter Bewegung entfällt der Schwung.
+- Am Griff lässt sich die Ablage aufziehen: tippen oder ziehen. Offen zeigt sie 2 bis 4 Reihen und nimmt höchstens rund die Hälfte der Fläche ein. War der Rahmen vorher ganz zu sehen, passt sich die Ansicht neu ein. Der Griff liegt an der Kante zum Tisch.
+- „Farbe“ in der offenen Ablage sortiert die Teile einmal nach ihrer mittleren Farbe: zuerst Grau, dann zwölf Farbfamilien, darin von dunkel nach hell (`src/table/color.js`).
+- Die offene Ablage hat drei Schalen für eigene Sortierung. Ein Teil auf eine Schale ziehen legt es hinein. Antippen zeigt nur die Teile dieser Schale, das erste Feld zeigt alle Teile ohne Schale. Ein Teil verlässt seine Schale, sobald es auf den Tisch kommt. Zeigt der Tipp ein Teil aus einer Schale, wechselt die Ablage dorthin.
 - Am Anfang liegen alle Teile in der Ablage, in zufälliger Reihenfolge aus dem Strom `lage`. Das gilt seit Version 0.9.8 für jede Teilezahl. Vorher lagen bis zu 50 Teile verstreut um den Rahmen. Solche Stände laden unverändert.
 - Beim Start füllt der Rahmen die freie Fläche bis auf 2 % Rand je Seite. Ein Querbild füllt im Hochformat also die Breite. Bei 12 und 24 Teilen ist ein Teil auf einem Handy mindestens 44 px groß. Der Test `test/e2e/start.mjs` prüft das bei 390 × 844, 360 × 640 und 844 × 390.
 - Filter: Alle, Rand, Innen. Der Filter gilt für die Ablage und für lose Einzelteile auf dem Tisch. Unpassende Teile auf dem Tisch zeichnet das Spiel blass (18 % Deckkraft). Man kann sie weiter greifen. Gruppen und Teile im Rahmen bleiben voll sichtbar. Rand und Innen fehlen bei „Rand verborgen“.
@@ -464,7 +467,9 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 | Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt. So schiebt das Ziehen aus der Ablage den Tisch nicht |
 | Ziehen in der Ablage | entlang der Ablage: scrollen; quer zum Tisch hin: Teil herausnehmen. Die Richtung der ersten 8 CSS-px entscheidet |
 | Langes Drücken auf Vorschaubild | Bild groß zeigen, solange der Finger liegt |
-| Wischen in der Ablage | Ablage scrollen |
+| Wischen in der Ablage | Ablage scrollen, mit Schwung |
+| Griff der Ablage antippen oder ziehen | Ablage öffnen oder schließen |
+| Teil auf eine Schale ziehen | Teil in die Schale legen (nur bei offener Ablage) |
 
 - Trefferprüfung über die Alpha-Maske, von oben nach unten. Trifft der Zeiger kein Teil, gilt das nächste Teil im Umkreis: 20 CSS-px für Finger und Stift, 12 CSS-px für die Maus. Geprüft werden zwei Ringe, erst mit halbem, dann mit vollem Radius (Rückmeldung des Inhabers vom 22.12.2026).
 - Ein Teil muss beim Ziehen mindestens 44 CSS-px groß sein. Sonst zoomt das Spiel beim Anheben auf diese Größe (Vorschlag).
@@ -479,6 +484,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 - Die gewählte Gruppe hat einen gestrichelten Umriss. Die Ansicht schwenkt, wenn sie nicht ganz sichtbar ist.
 - Pfeiltasten heben die gewählte Gruppe an und verschieben sie um 24 px am Bildschirm, mit Umschalt um 4 px. Ohne Wahl schwenken die Pfeiltasten die Ansicht.
 - R dreht die Gruppe um ihre Mitte (nur mit dem Zusatz Drehen). Enter legt ab und prüft das Einrasten. Nach dem Einrasten bleibt die neue Gruppe gewählt, außer sie liegt fest im Rahmen.
+- 1, 2 und 3 legen das gewählte Einzelteil in die Schale mit dieser Nummer.
 - Leertaste holt das erste Teil der Ablage (nach Filter) in die Mitte der Ansicht, wählt es und hebt es an.
 - Escape legt ab und hebt die Wahl auf. Ein Klick oder Fingertipp beendet die Wahl ebenfalls. H gibt einen Tipp (6.5a).
 - Eine Live-Region sagt an: „Eingerastet. 37 von 100 Teilen verbunden.“ Sie nennt auch die Wahl („Teil 3 von 17 gewählt.“) und das Holen aus der Ablage.
@@ -557,7 +563,7 @@ Rückmeldung des Inhabers vom 22.12.2026: Beim Ziehen von Teilen verschiebt man 
 - Die Ablage zeigt nur Teile des Bereichs, zusammen mit dem Filter Rand/Innen. Lose Einzelteile anderer Bereiche auf dem Tisch treten zurück (18 % Deckkraft). „Aufräumen“ legt alle losen Einzelteile in die Ablage, sichtbar bleiben dort nur die des Bereichs.
 - Der Tipp (6.5a) wählt zuerst ein Teil des Bereichs. Hat der Bereich kein loses Teil mehr, zeigt er ein anderes Teil und hebt den Bereich auf.
 - Die Leiste zeigt den Bereich als Knopf „Bereich 5/9 ✕“ (auf schmalen Bildschirmen „5/9 ✕“). Er hebt den Bereich auf. Das geht auch mit „Ganzes Bild“ in der großen Vorschau.
-- Der Bereich bleibt beim Speichern erhalten (im Feld `view` des Puzzles).
+- Der Bereich bleibt beim Speichern erhalten (im Feld `view` des Puzzles), ebenso offene Ablage und gewählte Schale.
 - Der Bereich zählt nicht als Tipp. Er gilt wie der Filter Rand/Innen als erlaubte Hilfe. Der Erfolg „Löse 100 Teile ohne Tipp“ bleibt möglich (Entscheidung vom 22.12.2026).
 
 ### 6.6 Anzeige beim Puzzeln
@@ -653,6 +659,7 @@ Startmotive liegen nicht in IndexedDB, sondern im Cache des Service Workers. Ein
   gy: Float32Array,       // je Gruppe: Verschiebung y
   rot: Uint8Array,        // je Gruppe: Drehung in Schritten (0..3 oder 0..5)
   tray: Uint16Array,      // Teile in der Ablage, in Reihenfolge
+  schale: Uint8Array,     // je Teil: 0 ohne Schale, 1 bis 3; fehlt in Ständen bis Version 0.9.9
   order: Uint16Array,     // Zeichenreihenfolge der Gruppen
   view: { x, y, zoom },   // Ansicht
   ms: 734000              // gespielte Zeit

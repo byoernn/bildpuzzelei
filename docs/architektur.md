@@ -56,7 +56,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | --- | --- | --- | --- |
 | Generator | `src/cut/` | PRNG, Ströme, Prüfung, Rand, Kantennetz | Worker, Node |
 | Muster-Module | `src/cut/patterns/` | Raster oder Saatpunkte, Knoten, Kanten, Profile je Muster; Version 1 nur `klassisch.js` | Worker, Node |
-| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung, Auswahl für den Tipp (`hint.js`), Bereiche (`region.js`) | Seite, Node |
+| Tisch-Logik | `src/table/` | Gruppen, Einrasten, Rahmen, Ablage, Raster-Index, Fertig-Erkennung, Auswahl für den Tipp (`hint.js`), Bereiche (`region.js`), neue Fugen (`seam.js`), Farbsortierung (`color.js`) | Seite, Node |
 | Schneider | `src/render/cutter.js` | Teile als `ImageBitmap` und Alpha-Masken | Worker |
 | Zeichner | `src/render/draw.js` | Tisch zeichnen, Ebenen, Trefferprüfung | Seite |
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
@@ -257,6 +257,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Tischhintergrund | Farbe des Tisches: Filz, Holz oder Hell; gilt pro Gerät |
 | Rahmen | Umriss der Puzzlefläche auf dem Tisch; Ziel für Gruppen ohne Drehung |
 | Ablage | Leiste mit losen Teilen, filterbar nach Rand und Innen |
+| Schale | Eines von drei freien Fächern der Ablage für eigene Sortierung |
 | Randteil | Teil mit mindestens einer Kante am Rand |
 | Vorschaubild | Kleines Bild des ganzen Motivs zur Orientierung |
 | Labor | Entwicklungsseite zum Ansehen der Schnitte |

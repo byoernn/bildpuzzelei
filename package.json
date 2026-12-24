@@ -1,6 +1,6 @@
 {
   "name": "bildpuzzelei",
-  "version": "0.9.9",
+  "version": "0.10.0",
   "private": true,
   "description": "Puzzle aus jedem Bild, offline, ohne Upload",
   "type": "module",
@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "lab": "node tools/serve.mjs",
-    "e2e": "node test/e2e/play.mjs && node test/e2e/bild.mjs && node test/e2e/offline.mjs && node test/e2e/tipp.mjs && node test/e2e/ton.mjs && node test/e2e/tastatur.mjs && node test/e2e/bereich.mjs && node test/e2e/diag.mjs && node test/e2e/messen.mjs && node test/e2e/verschieben.mjs && node test/e2e/update.mjs && node test/e2e/teile1500.mjs && node test/e2e/anzeige.mjs && node test/e2e/ergebnis.mjs && node test/e2e/sprache.mjs && node test/e2e/start.mjs && node test/e2e/fugen.mjs && node test/e2e/abschluss.mjs"
+    "e2e": "node test/e2e/play.mjs && node test/e2e/bild.mjs && node test/e2e/offline.mjs && node test/e2e/tipp.mjs && node test/e2e/ton.mjs && node test/e2e/tastatur.mjs && node test/e2e/bereich.mjs && node test/e2e/diag.mjs && node test/e2e/messen.mjs && node test/e2e/verschieben.mjs && node test/e2e/update.mjs && node test/e2e/teile1500.mjs && node test/e2e/anzeige.mjs && node test/e2e/ergebnis.mjs && node test/e2e/sprache.mjs && node test/e2e/start.mjs && node test/e2e/fugen.mjs && node test/e2e/abschluss.mjs && node test/e2e/ablage.mjs"
   },
   "engines": { "node": ">=20" }
 }
