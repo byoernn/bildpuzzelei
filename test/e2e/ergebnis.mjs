@@ -1,5 +1,5 @@
 // E2E (spiel.md, 5.5 und 6.10): Ergebnis nennt Teile, Zeit und Zusätze; ✕ und Escape schließen und zeigen das Bild;
-// „Nochmal mit anderen Schnitten“ legt genau ein neues Puzzle mit gleichen Einstellungen an.
+// „Nochmal, neu geschnitten“ legt genau ein neues Puzzle mit gleichen Einstellungen an.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';

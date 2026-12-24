@@ -1,5 +1,6 @@
 // Tisch-Bildschirm: Gesten, Leiste, Anzeige (spiel.md, 6.2 bis 6.6).
-import { Drawer } from '../render/draw.js';
+import { Drawer, GLIDE_MS } from '../render/draw.js';
+import { snapshot, glideOf, newSeams, edgesPath } from '../table/seam.js';
 import { t } from '../i18n/i18n.js';
 import { settings } from '../store/settings.js';
 import { hint, placeOf } from '../table/hint.js';
@@ -8,6 +9,7 @@ import { gridSize, regionMask, regionRect } from '../table/region.js';
 import { diagDrawTimer } from './diag.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
+const FEIER_MS = 2000; // so lange steht das fertige Bild allein (spiel.md, 5.5)
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function formatTime(ms) {
@@ -19,7 +21,7 @@ export function formatTime(ms) {
 export class TableView {
   /**
    * @param root Element für den Bildschirm
-   * @param o { table, net, pieces, image, ms, view, onSave(), onSaveNow(), onDone(), onMenu(), onHint() }
+   * @param o { table, net, pieces, image, ms, view, onSave(), onSaveNow(), onSolved(), onDone(), onMenu(), onHint() }
    */
   constructor(root, o) {
     this.o = o;
@@ -215,6 +217,9 @@ export class TableView {
 
   destroy() {
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.contactTimer);
+    if (this.uncounted) { this.uncounted = false; this.o.onSolved(); } // Tisch verlassen, während das letzte Teil noch gleitet
+    clearTimeout(this.feierTimer);
     for (const [el, ev, fn, opt] of this.on) el.removeEventListener(ev, fn, opt);
   }
 
@@ -224,6 +229,7 @@ export class TableView {
   }
 
   down(e) {
+    if (this.feierTimer && performance.now() - this.feierT0 > 600) this.endFeier(); // Tippen überspringt die Pause
     unlock(); // Ton erst nach einer Geste erlaubt
     this.anim = null; // Finger auf dem Tisch beendet ein Schwenken des Tipps
     if (this.dr.sel >= 0) { this.kbDrop(); this.select(-1, false); } // Zeiger beendet die Auswahl mit der Tastatur
@@ -408,20 +414,33 @@ export class TableView {
   }
 
   afterDrop(g) {
+    this.contact?.(); // Ein Einrasten davor läuft noch: jetzt abschließen
+    const before = snapshot(this.table);
     const r = this.table.drop(g, this.dr.view.zoom);
     this.lastDrop = r;
-    if (r.snapped || r.framed) {
-      this.dr.flash.set(r.group, performance.now() + 200);
+    this.dirty = true;
+    this.updateHud();
+    this.o.onSave();
+    if (!r.snapped && !r.framed) return;
+    if (r.done) this.finished = this.uncounted = true; // Der Stand gilt sofort, nur das Bild gleitet nach
+    const path = new Path2D(edgesPath(newSeams(this.table, r.group, before)));
+    // Im Kontaktmoment: Lichtlinie, Klang und Vibration zusammen (spiel.md, 5.2)
+    this.contact = () => {
+      this.contact = null;
+      clearTimeout(this.contactTimer);
+      this.dr.glide = null;
+      this.dr.seam = { g: r.group, path, t0: performance.now() };
+      this.dirty = true;
       // Tiefer Ton, wenn das Teil danach fest im Rahmen liegt (auch über einen Nachbarn)
       if (!r.done) play(r.framed || this.table.locked[r.group] ? 'frame' : 'snap');
       if (settings.get().vibrate !== false) navigator.vibrate?.(10);
       this.live.textContent = t('tisch.live.snap', { k: this.table.placed(), n: this.table.n });
-      setTimeout(() => { this.dirty = true; }, 210);
-    }
-    this.dirty = true;
-    this.updateHud();
-    this.o.onSave();
-    if (r.done) this.finish();
+      if (r.done) this.finish();
+    };
+    const map = reduceMotion() ? null : glideOf(this.table, r.group, before);
+    if (!map?.size) { this.contact(); return; }
+    this.dr.glide = { map, t0: performance.now() };
+    this.contactTimer = setTimeout(() => this.contact?.(), GLIDE_MS);
   }
 
   /** Fertig: Gruppe in den Rahmen schieben (spiel.md, 5.5). */
@@ -441,16 +460,52 @@ export class TableView {
       if (k < 1) requestAnimationFrame(step);
       else {
         T.settle();
-        this.dr.whole = true;
-        this.dr.fit(this.o.net.frame, 0.04);
-        this.dirty = true;
         this.updateHud();
-        this.o.onSave();
-        play('done');
-        this.o.onDone();
+        this.uncounted = false;
+        this.o.onSolved(); // zählt und speichert sofort, auch wenn jemand vor der Karte geht
+        this.startFeier();
       }
     };
     step();
+  }
+
+  /** Abschluss: rund zwei Sekunden nur das fertige Bild, danach die Karte (spiel.md, 5.5). */
+  startFeier() {
+    const dr = this.dr, still = reduceMotion();
+    dr.hint = null; dr.fokus = null; dr.seam = null;
+    this.updateBar();
+    this.root.classList.add('feier');
+    const to = this.fitTarget(this.o.net.frame, 0.02);
+    if (still) Object.assign(dr.view, to);
+    else this.anim = { from: { ...dr.view }, to, t0: performance.now(), dur: 500 };
+    this.feierT0 = performance.now();
+    dr.feier = { t0: this.feierT0, still };
+    this.dirty = true;
+    play('done');
+    if (settings.get().vibrate !== false) navigator.vibrate?.([30, 50, 30, 50, 120]);
+    this.feierTimer = setTimeout(() => this.endFeier(), FEIER_MS);
+  }
+
+  /** Rückt das fertige Bild in den Platz neben der Karte (card: ihr Element, null: wieder ganze Fläche). */
+  showBeside(card) {
+    const dr = this.dr, area = dr.area, c = card?.getBoundingClientRect(), r = this.canvas.getBoundingClientRect();
+    if (c) dr.area = dr.portrait ? { w: dr.W, h: c.top - r.top - 4 } : { w: c.left - r.left - 4, h: dr.H };
+    else dr.area = { w: dr.W, h: dr.H };
+    const to = this.fitTarget(this.o.net.frame, 0.02);
+    dr.area = area;
+    if (reduceMotion()) Object.assign(dr.view, to);
+    else this.anim = { from: { ...dr.view }, to, t0: performance.now(), dur: 300 };
+    this.dirty = true;
+  }
+
+  endFeier() {
+    if (!this.feierTimer) return;
+    clearTimeout(this.feierTimer);
+    this.feierTimer = 0;
+    this.dr.feier = null; this.dr.whole = true;
+    this.root.classList.remove('feier');
+    this.dirty = true;
+    this.o.onDone();
   }
 
   edgeVector(x, y) {
@@ -714,9 +769,9 @@ export class TableView {
       if (now > this.dr.hint.until) { this.dr.hint = null; this.dirty = true; }
       else if (!this.dr.hint.still) this.dirty = true;
     }
-    if (this.dr.flash.size) {
-      for (const [g, until] of this.dr.flash) if (until < now) { this.dr.flash.delete(g); this.dirty = true; }
-    }
+    // Laufende Effekte: jedes Bild neu zeichnen, auch das letzte. Zwischengespeicherte Ebenen zeigen sonst einen alten Stand.
+    const busy = !!(this.dr.glide || this.dr.seam || this.dr.feier);
+    if (busy) { this.dr.effects(); this.dr.dropLayer(); this.dr.pan = null; this.dirty = true; }
     if (this.dirty) {
       this.dirty = false;
       const d0 = performance.now();

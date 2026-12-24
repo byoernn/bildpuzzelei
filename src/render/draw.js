@@ -5,6 +5,9 @@ import { piecePath } from '../cut/index.js';
 export const TRAY = 92;      // Breite der Ablage in CSS-px
 export const CELL = 84;      // Platz je Teil in der Ablage
 const SPIN_MS = 120;          // Dauer der Drehanimation
+export const GLIDE_MS = 100;  // Einrasten: Gleiten an den Platz (spiel.md, 5.2)
+const SEAM_MS = 380;          // Lichtlinie an der neuen Fuge
+const FADE_MS = 700, SWEEP_MS = 1100; // Abschluss: Fugen ausblenden, Lichtlauf (spiel.md, 5.5)
 // Zweiter Schatten beim Anheben: Versatz in Bildschirm-Pixeln, Weichheit in Tischeinheiten
 const SHADOW_DX = 6, SHADOW_DY = 10, SHADOW_BLUR = 5;
 // Tischhintergründe, wählbar im Menü
@@ -26,7 +29,9 @@ export class Drawer {
     this.trayFilter = 'alle';
     this.fokus = null;        // { g, k, mask, rect }: gewählter Bereich (spiel.md, 6.5b)
     this.ghost = false;       // Bild im Rahmen
-    this.flash = new Map();   // Gruppe → Ende des Aufleuchtens
+    this.glide = null;        // { map: Teil → [dx, dy], t0 }: Teile gleiten an den Platz
+    this.seam = null;         // { g, path, t0 }: Lichtlinie an der neuen Fuge
+    this.feier = null;        // { t0, still }: Abschluss, blendet die Fugen aus
     this.spin = new Map();    // Gruppe → { px, py, t0 }: Drehanimation 120 ms (spiel.md, 6.3)
     this.lift = null;         // { g, cx, cy } angehobene Gruppe
     this.sel = -1;            // mit der Tastatur gewählte Gruppe (spiel.md, 6.4)
@@ -156,7 +161,7 @@ export class Drawer {
   /** Zeichnet alles. Mit skip ohne diese Gruppe (für die Hintergrund-Ebene). */
   drawScene(ctx, skip = -1) {
     this.drawTable(ctx, skip);
-    this.drawTray(ctx);
+    if (!this.whole && !this.feier) this.drawTray(ctx); // Fertig: nur noch das Bild
     if (this.hint && !this.whole) this.drawHint(ctx);
   }
 
@@ -176,7 +181,58 @@ export class Drawer {
       ctx.drawImage(this.image, 0, 0, this.net.w, this.net.h);
       ctx.restore();
     } else for (const g of T.order) if (g !== skip) this.drawGroup(ctx, g);
-    if (!this.whole) this.drawFokus(ctx);
+    if (this.feier) this.drawFeier(ctx);
+    else if (!this.whole) { this.drawSeam(ctx); this.drawFokus(ctx); }
+  }
+
+  // ---------- Einrasten und Abschluss (spiel.md, 5.2 und 5.5) ----------
+
+  /** true, solange Gleiten, Lichtlinie oder Abschluss laufen. Räumt Fertiges auf. */
+  effects() {
+    const now = performance.now();
+    if (this.glide && now - this.glide.t0 >= GLIDE_MS) this.glide = null;
+    if (this.seam && now - this.seam.t0 >= SEAM_MS) this.seam = null;
+    if (this.feier && now - this.feier.t0 >= FADE_MS + SWEEP_MS) { this.feier = null; this.whole = true; }
+    return !!(this.glide || this.seam || this.feier);
+  }
+
+  /** Rest des Gleitens: 1 am Anfang, 0 am Platz. */
+  glideRest() {
+    if (!this.glide) return 0;
+    const k = Math.min(1, (performance.now() - this.glide.t0) / GLIDE_MS);
+    return (1 - k) ** 2;
+  }
+
+  drawSeam(ctx) {
+    const s = this.seam;
+    if (!s || !this.table.members.has(s.g)) return;
+    const a = Math.max(0, 1 - (performance.now() - s.t0) / SEAM_MS), z = this.view.zoom;
+    ctx.save();
+    this.groupTransform(ctx, s.g, null);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 7 / z; ctx.strokeStyle = `rgba(255,226,150,${0.35 * a})`; ctx.stroke(s.path);
+    ctx.lineWidth = 2.2 / z; ctx.strokeStyle = `rgba(255,250,232,${0.95 * a})`; ctx.stroke(s.path);
+    ctx.restore();
+  }
+
+  /** Abschluss: Das ganze Bild blendet über die Teile, dann läuft ein Lichtstreifen darüber. */
+  drawFeier(ctx) {
+    const { dpr, view } = this, F = this.net.frame, z = view.zoom, t = performance.now() - this.feier.t0;
+    ctx.save();
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, -view.x * z * dpr, -view.y * z * dpr);
+    ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
+    ctx.globalAlpha = Math.min(1, t / FADE_MS);
+    ctx.drawImage(this.image, 0, 0, this.net.w, this.net.h);
+    const k = (t - FADE_MS * 0.6) / SWEEP_MS;
+    if (!this.feier.still && k > 0 && k < 1) {
+      ctx.globalAlpha = 1;
+      const b = F.w * 0.22, x = F.x - F.h * 0.4 - b + k * (F.w + F.h * 0.8 + 2 * b);
+      const g = ctx.createLinearGradient(x - b, F.y, x + b, F.y + b * 0.8);
+      g.addColorStop(0, 'rgba(255,246,220,0)'); g.addColorStop(0.5, 'rgba(255,246,220,0.42)'); g.addColorStop(1, 'rgba(255,246,220,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(F.x, F.y, F.w, F.h);
+    }
+    ctx.restore();
   }
 
   // ---------- Tipp (spiel.md, 6.5a) ----------
@@ -330,7 +386,7 @@ export class Drawer {
     const vx0 = this.view.x, vy0 = this.view.y;
     const vx1 = vx0 + this.area.w / this.view.zoom, vy1 = vy0 + this.area.h / this.view.zoom;
     this.groupTransform(ctx, g, lifted);
-    const flashing = (this.flash.get(g) || 0) > performance.now();
+    const glide = this.glide?.map, rest = this.glideRest();
     const members = T.members.get(g);
     // Filter Rand/Innen wirkt auch auf lose Einzelteile auf dem Tisch: unpassende treten zurück (spiel.md, 6.2)
     const dim = !lifted && this.filteredOut(g, members);
@@ -343,14 +399,8 @@ export class Drawer {
       const [x, y] = T.toTable(g, P.bx + P.bw / 2, P.by + P.bh / 2);
       const r = 0.75 * (P.bw + P.bh);
       if (x + r < vx0 || y + r < vy0 || x - r > vx1 || y - r > vy1) continue;
-      ctx.drawImage(P.bmp, P.bx, P.by, P.bw, P.bh);
-      if (flashing) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.28;
-        ctx.drawImage(P.bmp, P.bx, P.by, P.bw, P.bh);
-        ctx.restore();
-      }
+      const off = rest > 0 && glide.get(i);
+      ctx.drawImage(P.bmp, P.bx + (off ? off[0] * rest : 0), P.by + (off ? off[1] * rest : 0), P.bw, P.bh);
     }
     if (dim) ctx.restore();
   }
@@ -512,7 +562,7 @@ export class Drawer {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(P.canvas, Math.round(ox * dpr), Math.round(oy * dpr), this.canvas.width, this.canvas.height, 0, 0, this.canvas.width, this.canvas.height);
-    this.drawTray(ctx);
+    if (!this.whole && !this.feier) this.drawTray(ctx);
     if (this.hint && !this.whole) this.drawHint(ctx);
     if (this.sel >= 0) this.drawSel(ctx);
   }

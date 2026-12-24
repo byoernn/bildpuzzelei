@@ -394,7 +394,7 @@ Ablauf beim Loslassen:
 2. Es prüft die Bedingungen und nimmt die Gruppe mit der kleinsten Abweichung.
 3. Die kleinere Gruppe übernimmt die Transformation der größeren. Die Teile wechseln in die größere Gruppe (Union-Find).
 4. Das Spiel prüft noch einmal alle Nachbarn der neuen Gruppe, damit Ketten in einem Zug einrasten.
-5. Rückmeldung: Die Fuge blitzt 200 ms hell auf, 10 ms Vibration, leises Klicken (6.7, Ton abschaltbar).
+5. Rückmeldung: Das Teil gleitet in 100 ms an seinen Platz. Im Kontaktmoment kommen eine Lichtlinie (380 ms), 10 ms Vibration und ein leises Klicken (6.7, Ton abschaltbar). Die Lichtlinie liegt nur auf der neuen Fuge. Im Rahmen gehören die Randkanten des Teils dazu. Ein inneres Teil ohne Nachbarn leuchtet am ganzen Umriss. Der Stand gilt sofort, nur das Bild gleitet nach. Bei reduzierter Bewegung entfällt das Gleiten (`src/table/seam.js`).
 
 ### 5.3 Rahmen
 
@@ -413,7 +413,7 @@ Ablauf beim Loslassen:
 
 ### 5.5 Fertig
 
-Das Puzzle ist fertig, wenn alle Teile eine Gruppe bilden. Steht diese Gruppe nicht im Rahmen, dreht und schiebt das Spiel sie in 400 ms hinein. Dann blendet es die Fugen aus und zeigt das ganze Bild. Danach erscheint das Ergebnis: Zeit, Teilezahl, Muster, Knöpfe „Nochmal mit anderen Schnitten“ und „Neues Puzzle“.
+Das Puzzle ist fertig, wenn alle Teile eine Gruppe bilden. Steht diese Gruppe nicht im Rahmen, dreht und schiebt das Spiel sie in 400 ms hinein. Dann steht rund 2 s nur das fertige Bild: Leiste, Anzeige und Ablage verschwinden, die Fugen blenden in 700 ms aus, ein Lichtstreifen läuft über das Bild. Tippen überspringt die Pause. Das Puzzle zählt schon zu Beginn der Pause als gelöst. Danach erscheint das Ergebnis: Zeit, Teilezahl, Muster, Knöpfe „Nochmal, neu geschnitten“ und „Neues Puzzle“.
 
 ## 6. Bildschirme und Bedienung
 
@@ -623,12 +623,12 @@ Das Spiel übergibt der Diagnose nie Bilder, Bilddaten, Namen von Startmotiven, 
 
 ### 6.10 Ergebnis
 
-Erscheint nach dem Lösen (5.5) als Karte am unteren Rand. Das fertige Bild bleibt darüber sichtbar.
+Erscheint nach dem Lösen (5.5) als kleine Karte, im Hochformat am unteren Rand, im Querformat rechts unten. Das fertige Bild rückt in den freien Platz daneben und bleibt ganz sichtbar. Mehrere neue Erfolge stehen in einer Zeile, die sich aufklappen lässt.
 
 - Überschrift „Geschafft!“, darunter Teile und Zeit, bei Tipps „mit 3 Tipps“.
 - Darunter die Art des Puzzles: Zusätze („Drehen · Rand verborgen“), bei allen dreien „Knifflig“. Das Muster steht erst dort, wenn es ein zweites Muster gibt (wie in der Auswahl).
 - Neue Erfolge (7.5), nur beim ersten Lösen.
-- „Nochmal mit anderen Schnitten“ (Hauptknopf, hat den Fokus): neues Puzzle mit Bild, Ausschnitt, Teilezahl und Zusätzen des alten, neuer Startwert. Ein Doppeltipp legt nur ein Puzzle an.
+- „Nochmal, neu geschnitten“ (Hauptknopf, hat den Fokus): neues Puzzle mit Bild, Ausschnitt, Teilezahl und Zusätzen des alten, neuer Startwert. Ein Doppeltipp legt nur ein Puzzle an.
 - „Neues Puzzle“ führt zur Bildauswahl.
 - ✕ oben rechts („Schließen und Bild ansehen“) und Escape schließen die Karte. Beim Neuladen eines fertigen Puzzles erscheint sie wieder.
 - Test: `test/e2e/ergebnis.mjs`.

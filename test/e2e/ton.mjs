@@ -64,6 +64,7 @@ try {
     const g = t.group[a]; t.rot[g] = 0; t.gx[g] = 0; t.gy[g] = 0;
     view.afterDrop(g);
   });
+  await page.waitForTimeout(200); // Der Ton kommt im Kontaktmoment, nach dem Gleiten
   assert.ok((await page.evaluate(() => window.__bp.sound.played.frame)) >= 1, 'Ton beim Einrasten im Rahmen');
   await page.evaluate(() => { const { table: t, view } = window.__bp; t.solveAllBut(0); view.finish(); });
   await page.waitForSelector('.ergebnis', { timeout: 5000 });

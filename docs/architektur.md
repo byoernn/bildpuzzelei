@@ -100,7 +100,7 @@ table.serialize()                         // → Stand (spiel.md, 7.2)
 
 1. `pointerdown` auf einem Teil: Trefferprüfung über die Alpha-Masken. Die Gruppe kommt nach oben. Der Zeichner baut die Hintergrund-Ebene.
 2. `pointermove`: Die Gruppe folgt dem Finger. Jeder Frame zeichnet Ebene plus Gruppe.
-3. `pointerup`: `drop` prüft die Nachbarn und den Rahmen. Bei Erfolg verschmelzen die Gruppen. Rückmeldung mit Licht, Vibration und Ton.
+3. `pointerup`: `drop` prüft die Nachbarn und den Rahmen. Bei Erfolg verschmelzen die Gruppen. Das Teil gleitet an den Platz, danach folgen Lichtlinie, Vibration und Ton.
 4. 500 ms später speichert die Seite den Stand. Wird die Seite vorher versteckt (`hidden`), speichert sie sofort.
 
 ### 6.3 Fortsetzen
@@ -268,6 +268,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Wahl | Die Gruppe, die man mit der Tastatur gewählt hat; sie hat einen gestrichelten Umriss |
 | Sperre | Einstellung, mit der ein Finger die Ansicht nicht verschiebt; Schloss in der Leiste |
 | Bereich | Feld eines Rasters über dem Bild (2 × 2 bis 4 × 4); gewählt filtert er Ablage und Tipp |
+| Lichtlinie | Helle Linie auf der neuen Fuge im Kontaktmoment des Einrastens |
 | Zweiter Schatten | Weicher, versetzter Schatten unter einer angehobenen Gruppe; zusätzlich zum vorgerenderten Schatten jedes Teils |
 | Ton | Kurzes Geräusch, das das Spiel mit Web Audio selbst erzeugt; abschaltbar |
 | Erfolg | Ziel wie „Löse ein Puzzle mit 100 Teilen“; die TrueGames-App zeigt es über `truegames.progress` an |

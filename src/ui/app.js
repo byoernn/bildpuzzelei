@@ -346,7 +346,7 @@ async function screenPuzzle(id) {
   try { table = new Table(net, { drehen: rec.extras.drehen, seed: rec.seed }, rec.stand || undefined); }
   catch { table = new Table(net, { drehen: rec.extras.drehen, seed: rec.seed }); }
 
-  let saveTimer = 0, view = null;
+  let saveTimer = 0, view = null, neu = [];
   const save = async () => {
     clearTimeout(saveTimer);
     if (!view) return;
@@ -364,17 +364,16 @@ async function screenPuzzle(id) {
     onSaveNow: save,
     onMenu: () => openMenu(view, save),
     onHint: () => { rec.tipps = (rec.tipps || 0) + 1; saveSoon(); },
-    onDone: () => {
+    onSolved: () => {
       // Nur das erste Lösen zählt. Beim Neuladen eines fertigen Puzzles zählt nichts.
-      let neu = [];
       if (!rec.gezaehlt) {
         rec.gezaehlt = true;
         neu = solved({ n: table.n, eigen: !!rec.bild.eigen, extras: rec.extras, tipps: rec.tipps || 0 });
         diagSolved({ n: table.n, ms: view.ms, tipps: rec.tipps || 0 });
-        save();
       }
-      showDone(rec, view, neu);
+      save();
     },
+    onDone: () => showDone(rec, view, neu),
   });
   if (!persistent) toast(t('error.storage'));
   if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save, sound: soundStats };
@@ -432,6 +431,13 @@ function puzzleKind(rec) {
 /** Lizenz in der gewählten Sprache. quellen.json speichert „gemeinfrei“ oder eine SPDX-Kennung (bleibt). */
 function licenseName(l) { return l === 'gemeinfrei' ? t('info.publicDomain') : l; }
 
+/** Neue Erfolge in einer Zeile. Mehrere stehen aufklappbar darunter, damit die Karte klein bleibt (spiel.md, 6.10). */
+function achievementsHtml(neu) {
+  const name = (a) => `<b>${esc(lang === 'en' ? a.en : a.de)}</b>`;
+  if (neu.length < 2) return neu.map((a) => `<p class="erfolg">🏆 ${t('done.achievement')}: ${name(a)}</p>`).join('');
+  return `<details class="erfolg"><summary>🏆 ${t('done.achievements', { n: neu.length })}</summary><ul>${neu.map((a) => `<li>${name(a)}</li>`).join('')}</ul></details>`;
+}
+
 function showDone(rec, view, neu = []) {
   const d = document.createElement('div');
   d.className = 'ueberlage ergebnis';
@@ -440,12 +446,12 @@ function showDone(rec, view, neu = []) {
       <button type="button" class="zu" data-act="close" aria-label="${t('done.close')}" title="${t('done.close')}">✕</button>
       <h2 id="done-t">${t('done.title')}</h2>
       <p id="done-d">${t('done.text', { n: view.table.n, time: formatTime(view.ms) })}${rec.tipps ? ` ${rec.tipps === 1 ? t('done.hint1') : t('done.hints', { n: rec.tipps })}` : ''}${kind ? `<br><span class="art">${esc(kind)}</span>` : ''}</p>
-      ${neu.map((a) => `<p class="erfolg">🏆 ${t('done.achievement')}: <b>${esc(lang === 'en' ? a.en : a.de)}</b></p>`).join('')}
-      <button type="button" class="knopf haupt" data-act="again">${t('done.again')}</button>
-      <a class="knopf" href="#/bild">${t('done.new')}</a>
+      ${achievementsHtml(neu)}
+      <div class="paar"><button type="button" class="knopf haupt" data-act="again">${t('done.again')}</button>
+      <a class="knopf" href="#/bild">${t('done.new')}</a></div>
     </div>`;
   // Schließen zeigt das fertige Bild; Escape wirkt wie ✕. Der Fokus geht danach zurück auf den Tisch.
-  const close = () => { d.remove(); document.removeEventListener('keydown', onKey); view.canvas.focus({ preventScroll: true }); };
+  const close = () => { d.remove(); document.removeEventListener('keydown', onKey); view.showBeside(null); view.canvas.focus({ preventScroll: true }); };
   const onKey = (e) => { if (e.key === 'Escape' && d.isConnected) close(); };
   document.addEventListener('keydown', onKey);
   d.addEventListener('click', async (e) => {
@@ -458,6 +464,9 @@ function showDone(rec, view, neu = []) {
     }
   });
   view.root.append(d);
+  const beside = () => view.showBeside(d.querySelector('.dialog'));
+  beside();
+  d.querySelector('details')?.addEventListener('toggle', beside);
   d.querySelector('[data-act=again]').focus({ preventScroll: true });
 }
 
