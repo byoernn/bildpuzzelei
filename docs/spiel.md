@@ -474,7 +474,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 | Ein Finger auf leerem Tisch oder auf festem Teil | Tisch verschieben; nicht bei Sperre oder gewähltem Bereich (6.5b) |
 | Zwei Finger | zoomen und verschieben |
 | Doppeltipp auf leeren Tisch | Zoom auf alles |
-| Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt, mit 480 px pro Sekunde bei jeder Bildrate. So schiebt das Ziehen aus der Ablage den Tisch nicht |
+| Ziehen an den Bildschirmrand | Tisch verschiebt sich automatisch, wenn der Finger 300 ms am Rand bleibt, mit 480 px pro Sekunde bei jeder Bildrate. Ein Teil aus der Ablage schiebt erst, wenn der Finger die Randzone (36 CSS-px) einmal verlassen hat. So verschiebt auch langsames Herausziehen den Tisch nicht |
 | Ziehen in der Ablage | entlang der Ablage: scrollen; quer zum Tisch hin: Teil herausnehmen. Die Richtung der ersten 8 CSS-px entscheidet |
 | Langes Drücken auf Vorschaubild | Bild groß zeigen, solange der Finger liegt |
 | Wischen in der Ablage | Ablage scrollen, mit Schwung |
@@ -482,7 +482,11 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
 | Teil auf eine Schale ziehen | Teil in die Schale legen (nur bei offener Ablage) |
 
 - Trefferprüfung über die Alpha-Maske, von oben nach unten. Trifft der Zeiger kein Teil, gilt das nächste Teil im Umkreis: 20 CSS-px für Finger und Stift, 12 CSS-px für die Maus. Geprüft werden zwei Ringe, erst mit halbem, dann mit vollem Radius (Rückmeldung des Inhabers vom 22.12.2026).
-- Ein Teil muss beim Ziehen mindestens 44 CSS-px groß sein. Sonst zoomt das Spiel beim Anheben auf diese Größe (Vorschlag).
+- Das Spiel ändert Zoom und Ausschnitt beim Greifen nicht von selbst. Ein früherer Vorschlag sah das bei kleinen Teilen vor. Er ist nach dem Einwand des Inhabers vom 25.12.2026 gestrichen: Der Platz, an den das Teil soll, würde sich verschieben.
+- **Teil über dem Finger:** Beim Ziehen mit dem Finger steigt das Teil, bis seine Unterkante 22 CSS-px über dem Berührpunkt liegt. Die Anhebung wächst mit 0,5 px je px Weg des Fingers. So springt nichts, und kurze Korrekturen bleiben genau. Beim Loslassen liegt das Teil dort, wo es zu sehen war.
+  - Für das Schieben am Bildschirmrand zählt die Lage des angehobenen Teils, nicht die des Fingers.
+  - Zum unteren Rand des Tischs nimmt die Anhebung auf 0 ab. So bleibt jede Stelle erreichbar. Beim Ablegen in die Ablage gilt immer die Stelle des Fingers.
+  - Ausgenommen sind Maus und Stift, Gruppen mit mehr als 12 Teilen und Gruppen, die mehr als 90 CSS-px steigen müssten. Dort verdeckt der Finger nichts oder nur einen kleinen Teil.
 - Zoom von „alles sichtbar“ bis „ein Teil füllt ein Drittel des Bildschirms“.
 - Pointer Events mit `touch-action: none`. So läuft es auch in der Android-WebView.
 - Vorschlag: Mehrere Finger ziehen mehrere Gruppen gleichzeitig.

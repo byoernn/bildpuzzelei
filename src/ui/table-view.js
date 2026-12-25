@@ -11,6 +11,8 @@ import { diagDrawTimer } from './diag.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
 const EDGE_SPEED = 0.48; // px je ms beim Schieben am Rand
+// Teil über dem Finger (spiel.md, 6.3): Abstand der Unterkante zum Finger, größte Anhebung und Anhebung je px Weg
+const FINGER_GAP = 22, FINGER_MAX = 90, FINGER_RATE = 0.5;
 const FEIER_MS = 2000; // so lange steht das fertige Bild allein (spiel.md, 5.5)
 const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -251,7 +253,7 @@ export class TableView {
     if (this.dr.sel >= 0) { this.kbDrop(); this.select(-1, false); } // Zeiger beendet die Auswahl mit der Tastatur
     this.canvas.setPointerCapture?.(e.pointerId);
     const [x, y] = this.pos(e);
-    this.pointers.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now() });
+    this.pointers.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now(), touch: e.pointerType === 'touch' });
     if (this.pointers.size === 2 && this.mode !== 'drag') {
       // Zwei Finger: zoomen und verschieben
       this.endLift();
@@ -317,7 +319,8 @@ export class TableView {
         const [tx, ty] = this.dr.toTable(x, y);
         this.table.takeFromTray(this.trayPiece, tx, ty);
         this.dr.clampTrayScroll();
-        this.startDrag(this.table.group[this.trayPiece], x, y);
+        this.startDrag(this.table.group[this.trayPiece], x, y, P.touch);
+        this.fromTray = true;
         this.edge = this.edgeVector(x, y);
         return; // Das Teil liegt schon unter dem Zeiger
       }
@@ -329,13 +332,15 @@ export class TableView {
       this.dirty = true;
       return;
     }
-    if (this.mode === 'press' && far) this.startDrag(this.hitG, x, y);
+    if (this.mode === 'press' && far) this.startDrag(this.hitG, x, y, P.touch);
     if ((this.mode === 'press-fixed' && far)) this.mode = 'pan';
     if (this.mode === 'drag') {
-      this.table.move(this.dragG, dx / z, dy / z);
-      const [tx, ty] = this.dr.toTable(x, y);
+      const up = this.fingerLift(x, y);
+      this.table.move(this.dragG, dx / z, (dy - up + this.over.up) / z);
+      this.over.up = up;
+      const [tx, ty] = this.dr.toTable(x, y - up);
       this.dr.lift.cx = tx; this.dr.lift.cy = ty;
-      this.edge = this.edgeVector(x, y);
+      this.edge = this.edgeVector(x, y, up);
       this.markBowl(this.table.members.get(this.dragG).length === 1 ? this.bowlAt(x, y) : -1);
       this.dirty = true;
       return;
@@ -398,11 +403,40 @@ export class TableView {
 
   // ---------- Ziehen ----------
 
-  startDrag(g, x, y) {
+  /**
+   * So weit (px) muss Gruppe g steigen, damit der Finger bei (x, y) sie nicht verdeckt.
+   * 0 bei großen Gruppen: Der Finger verdeckt nur einen kleinen Teil davon.
+   */
+  fingerNeed(g, y) {
+    const T = this.table, ps = T.members.get(g);
+    if (ps.length > 12) return 0;
+    let low = -Infinity;
+    for (const p of ps) {
+      const P = this.dr.pieces[p];
+      for (const [u, w] of [[0, 0], [1, 0], [0, 1], [1, 1]]) low = Math.max(low, T.toTable(g, P.bx + u * P.bw, P.by + w * P.bh)[1]);
+    }
+    const need = this.dr.toScreen(0, low)[1] - y + FINGER_GAP;
+    return need > FINGER_MAX ? 0 : Math.max(0, need);
+  }
+
+  /**
+   * Anhebung über den Finger. Sie wächst mit dem Weg des Fingers, damit nichts springt. Zum unteren Rand des
+   * Tischs nimmt sie ab: So bleibt jede Stelle erreichbar, und über der Ablage liegt das Teil unter dem Finger.
+   */
+  fingerLift(x, y) {
+    const o = this.over;
+    if (!o.need) return 0;
+    o.far = Math.max(o.far, Math.hypot(x - o.x, y - o.y));
+    return Math.max(0, Math.min(o.need, o.far * FINGER_RATE, this.dr.area.h - y));
+  }
+
+  startDrag(g, x, y, touch = false) {
     this.mode = 'drag';
     play('lift');
     this.dr.hint = null; // Beim Ziehen stört das Leuchten; die Ebene würde es sonst festhalten
     this.dragG = g;
+    this.fromTray = false;
+    this.over = { x, y, far: 0, up: 0, need: touch ? this.fingerNeed(g, y) : 0 };
     this.table.toTop(g);
     const [tx, ty] = this.dr.toTable(x, y);
     this.dr.lift = { g, cx: tx, cy: ty };
@@ -534,12 +568,14 @@ export class TableView {
     this.o.onDone();
   }
 
-  edgeVector(x, y) {
+  /** Richtung zum Rand. Es zählt die Lage des Teils: Für die unterste Reihe liegt der Finger tiefer als das Teil. */
+  edgeVector(x, y, up = 0) {
     const a = this.dr.area;
     if (x > a.w || y > a.h) return null; // über der Ablage nicht schieben
     const vx = x < EDGE ? -1 : x > a.w - EDGE ? 1 : 0;
-    const vy = y < EDGE ? -1 : y > a.h - EDGE ? 1 : 0;
-    if (!vx && !vy) { this.edgeSince = 0; return null; }
+    const vy = y - up < EDGE ? -1 : y - up > a.h - EDGE ? 1 : 0;
+    if (!vx && !vy) { this.edgeSince = 0; this.fromTray = false; return null; }
+    if (this.fromTray) return null; // Aus der Ablage kommt jedes Teil durch die Randzone, auch langsam: noch nicht schieben
     // Erst nach 300 ms am Rand schieben: Wer nur durch die Randzone zieht (etwa aus der Ablage), schiebt nicht.
     this.edgeSince ||= performance.now();
     return [vx, vy];

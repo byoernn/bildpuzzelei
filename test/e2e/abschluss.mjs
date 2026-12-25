@@ -24,7 +24,10 @@ try {
 
     // Ein Teil mit echtem Touch aus der Ablage ziehen und neben den Platz legen
     const drag = await p.evaluate(() => {
-      const { table: T, view } = window.__bp, dr = view.dr, R = dr.trayRect, q = dr.trayItems()[0];
+      const { table: T, view } = window.__bp, dr = view.dr, R = dr.trayRect, [a, z] = dr.trayItems();
+      // solveAllBut(1) lässt das Teil mit der höchsten Nummer übrig: Dieses darf hier nicht schon liegen
+      if (a === T.n - 1) { const i = T.tray.indexOf(a), j = T.tray.indexOf(z); T.tray[i] = z; T.tray[j] = a; }
+      const q = dr.trayItems()[0];
       window.log = [];
       const draw = dr.drawTable.bind(dr);
       dr.drawTable = (...a) => { window.log.push({ glide: dr.glide ? dr.glideRest() : 0, seam: !!dr.seam }); draw(...a); };
@@ -33,7 +36,20 @@ try {
     });
     const cdp = await ctx.newCDPSession(p);
     const touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [{ x: pt[0], y: pt[1] }] : [] });
-    await touch('touchStart', drag.from); await touch('touchMove', drag.out); await touch('touchMove', drag.to); await touch('touchEnd');
+    await touch('touchStart', drag.from); await touch('touchMove', drag.out); await touch('touchMove', drag.to);
+    // Mit dem Teil zielen, nicht mit dem Finger: Es liegt über dem Finger (spiel.md, 6.3)
+    const finger = [...drag.to];
+    for (let i = 0; i < 12; i++) {
+      const [ex, ey] = await p.evaluate(async ({ q, to }) => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const { table: T, view: { dr } } = window.__bp, [x, y] = dr.toScreen(...T.toTable(T.group[q], T.cx[q], T.cy[q]));
+        return [to[0] - x, to[1] - y];
+      }, drag);
+      if (Math.hypot(ex, ey) < 1) break;
+      finger[0] += ex; finger[1] += 0.6 * ey; // gedämpft: Am unteren Rand folgt das Teil dem Finger doppelt so schnell
+      await touch('touchMove', finger);
+    }
+    await touch('touchEnd');
     if (shots) { await p.waitForTimeout(130); await p.screenshot({ path: `${shots}/fuge-${size}.png` }); }
     await p.waitForTimeout(600);
     const s = await p.evaluate(() => ({ placed: window.__bp.table.placed(), log: window.log, rest: window.__bp.view.dr.effects() }));
