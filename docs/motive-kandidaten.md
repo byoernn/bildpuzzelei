@@ -57,7 +57,7 @@ Geprüft sind die Angaben auf den Seiten der Quellen. Die Bilder 13, R1, 3 und 7
 | Painted Ladies (13) | Library of Congress: „No known restrictions on publication.“ Fotografin Carol M. Highsmith, 2012 | 6762 × 4517 px | geeignet. Vor der Aufnahme auf Personen und Kennzeichen ansehen |
 | Stillleben (R1) | Rijksmuseum: „Copyright: Public domain“. Commons: „Public domain“, Jan van Huysum, 1721 | [4520 × 6268 px](https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg) | geeignet |
 | Bryce Canyon im Schnee (3) | NPGallery: „Constraints Information: Public domain“ | 1500 × 1001 px | verworfen, zu klein |
-| Van Gogh aus dem All (7) | USGS: „Sources/Usage: Public Domain“. Landsat 7, 2005 | nicht genannt | Rechte klar, Größe offen. Die Originale liegen auf `edcintl.cr.usgs.gov`, der Host war nicht erreichbar |
+| Van Gogh aus dem All (7) | USGS: „Sources/Usage: Public Domain“. Landsat 7, 2005 | nicht genannt | Rechte klar, Größe offen. Die Originale liegen auf `edcintl.cr.usgs.gov`. Die Netzwerkregeln der Arbeitsumgebung sperren diesen Host |
 | Wüstenblüte (12) | keine Angabe beim Bild. Nur der Dateiname nennt „NPS-Kurt-Moses“ | 2328 × 1200 px | nicht aufnehmen, Rechte nicht belegt. Ersatz suchen |
 
 US-Behördenfotos sind außerhalb der USA rechtlich nicht ganz eindeutig (siehe „Offene Punkte zur Auswahl“). Das betrifft hier nur Motiv 7.
