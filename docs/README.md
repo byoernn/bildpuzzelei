@@ -1,6 +1,6 @@
 # Dokumentation
 
-Stand: 22.12.2026 · Status: abgenommen (M0)
+Stand: 25.12.2026 · Status: im TrueGames-Katalog, Stand der Meilensteine in [spiel.md](spiel.md)
 
 | Datei | Inhalt |
 | --- | --- |

@@ -13,3 +13,7 @@ Doku: [docs/README.md](docs/README.md)
 - `npm run lab` startet den Server. Spiel: http://localhost:8080/, Schneide-Labor: http://localhost:8080/lab/.
 - `npm run e2e` spielt ein Puzzle in Chromium durch (Desktop und Handy), prüft eigene Bilder und den Start ohne Netz. Braucht Playwright.
 - `node tools/check-browsers.mjs` vergleicht die Prüfsummen in Node und in den Browsern von Playwright.
+
+## Lizenz
+
+© 2026 byoernn. Der Code und die eigenen Inhalte stehen unter der [GNU General Public License 3.0](LICENSE). Ausgenommen sind die Startmotive in `public/motive/`: Quelle und Lizenz stehen je Bild in `public/motive/quellen.json`.
