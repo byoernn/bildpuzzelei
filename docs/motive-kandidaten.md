@@ -36,7 +36,7 @@ Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 2 Dinge (keine Stadt), 3 Kunst.
 
 ### Vorschlag für die nächste Auswahl (24.12.2026)
 
-Nur ein Vorschlag, nichts davon ist aufgenommen. Vor der Aufnahme sind Lizenz, Urheber und Auflösung auf der Seite der Quelle zu prüfen.
+Nur ein Vorschlag, nichts davon ist aufgenommen. Das Ergebnis der Prüfung steht unter der Tabelle.
 Ziel sind Themen, die heute fehlen. „Städte und Dinge“ enthält nur zwei Quilts, unter den Tieren fehlen Säugetiere und Vögel.
 
 | Vorrang | Motiv (Nr. der Tabelle unten) | Lücke |
@@ -47,6 +47,20 @@ Ziel sind Themen, die heute fehlen. „Städte und Dinge“ enthält nur zwei Qu
 | 4 | Van Gogh aus dem All (7) | ungewöhnliche Ansicht, Wirbel ohne leere Fläche |
 | 5 | Wüstenblüte (12) | Pflanzen, warme Farben |
 | offen | je zwei Motive mit Vögeln und Säugetieren | noch kein Kandidat; Suche bei USFWS und NPS |
+
+#### Prüfung an den Quellen (25.12.2026)
+
+Geprüft sind die Angaben auf den Seiten der Quellen. Die Bilder 13, R1, 3 und 7 sind dabei nicht angesehen.
+
+| Motiv | Rechteangabe der Quelle | Größe | Ergebnis |
+| --- | --- | --- | --- |
+| Painted Ladies (13) | Library of Congress: „No known restrictions on publication.“ Fotografin Carol M. Highsmith, 2012 | 6762 × 4517 px | geeignet. Vor der Aufnahme auf Personen und Kennzeichen ansehen |
+| Stillleben (R1) | Rijksmuseum: „Copyright: Public domain“. Commons: „Public domain“, Jan van Huysum, 1721 | [4520 × 6268 px](https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg) | geeignet |
+| Bryce Canyon im Schnee (3) | NPGallery: „Constraints Information: Public domain“ | 1500 × 1001 px | verworfen, zu klein |
+| Van Gogh aus dem All (7) | USGS: „Sources/Usage: Public Domain“. Landsat 7, 2005 | nicht genannt | Rechte klar, Größe offen. Die Originale liegen auf `edcintl.cr.usgs.gov`, der Host war nicht erreichbar |
+| Wüstenblüte (12) | keine Angabe beim Bild. Nur der Dateiname nennt „NPS-Kurt-Moses“ | 2328 × 1200 px | nicht aufnehmen, Rechte nicht belegt. Ersatz suchen |
+
+US-Behördenfotos sind außerhalb der USA rechtlich nicht ganz eindeutig (siehe „Offene Punkte zur Auswahl“). Das betrifft hier nur Motiv 7.
 
 ### Verworfen
 
