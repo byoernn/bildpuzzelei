@@ -10,9 +10,10 @@ import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const port = 8098, base = `http://localhost:${port}/`;
-const dir = mkdtempSync(join(tmpdir(), 'bp-update-')), extra = join(dir, 'extra.js');
+const dir = mkdtempSync(join(tmpdir(), 'bp-update-')), extra = join(dir, 'extra.js'), alt = join(dir, 'alt.txt');
 writeFileSync(extra, '');
-const server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(port), SW_EXTRA: extra }, stdio: 'ignore' });
+writeFileSync(alt, '');
+const server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(port), SW_EXTRA: extra, SW_ALT: alt }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 500));
 
 const browser = await chromium.launch();
@@ -26,6 +27,16 @@ try {
   const { VERSION } = await import('../../src/version.js');
   assert.match(await page.textContent('.version'), new RegExp(`Version ${VERSION.replace(/\./g, '\\.')}`));
   assert.equal(!!(await page.$('[data-act=update]')), false, 'ohne neue Version kein Knopf');
+
+  // Halb verteilter Deploy: neue sw.js, aber eine Datei in alter Fassung. Die bisherige Version bleibt.
+  writeFileSync(alt, '/src/version.js');
+  writeFileSync(extra, '\n// halb verteilt\n');
+  const mixed = await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => new Promise((ok) => {
+    r.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state !== 'installing') ok(w.state); }); });
+    r.update().catch(() => {});
+  })));
+  assert.equal(mixed, 'redundant', 'gemischte Dateien werden verworfen');
+  writeFileSync(alt, '');
 
   // Neue Version auf dem Server: Info fragt nach und bietet den Knopf an
   writeFileSync(extra, '\n// neue Version\n');

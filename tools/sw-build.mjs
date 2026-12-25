@@ -1,6 +1,7 @@
-// Erzeugt sw.js mit Dateiliste und Version (Prüfsumme über alle Dateien). Genutzt von build-site.mjs und serve.mjs.
+// Erzeugt sw.js mit Dateiliste, Fingerabdrücken und Version (Prüfsumme über alle Dateien). Genutzt von build-site.mjs und serve.mjs.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { stamp } from './sw-hashes.mjs';
 
 const root = new URL('..', import.meta.url);
 const SKIP = /(^|\/)\.|\.md$/;
@@ -31,7 +32,7 @@ export function swSource() {
   for (const f of files) { h.update(f); h.update(readFileSync(new URL(f, root))); }
   const version = h.digest('hex').slice(0, 12);
   const src = readFileSync(new URL('sw.js', root), 'utf8');
-  const marker = "/* PRECACHE */ { version: 'dev', files: [] }";
-  if (!src.includes(marker)) throw new Error('Marke in sw.js fehlt');
-  return src.replace(marker, JSON.stringify({ version, files: cached(files) }));
+  const fill = (text, from, to) => { if (!text.includes(from)) throw new Error(`Marke in sw.js fehlt: ${from}`); return text.replace(from, () => to); };
+  const listed = fill(fill(src, "const VERSION = 'dev';", `const VERSION = '${version}';`), 'const FILES = [];', `const FILES = ${JSON.stringify(cached(files))};`);
+  return stamp(listed, (f) => readFileSync(new URL(f, root)));
 }

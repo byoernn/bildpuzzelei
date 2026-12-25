@@ -154,6 +154,7 @@ Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotiv
 - `tools/sw-build.mjs` schreibt beim Build die Vorab-Liste in `sw.js`: `./` (die Startseite), `manifest.webmanifest`, alles unter `src/` und `public/`. Das Labor gehört nicht dazu.
 - Die Cache-Version ist eine Prüfsumme über `sw.js` und alle Dateien der Vorab-Liste. Jede Änderung einer Datei ändert also `sw.js`. Der Browser installiert dann die neue Version.
 - Beim Installieren lädt der Service Worker alle Dateien mit `cache: 'reload'`. So mischt er keine alten Dateien aus dem HTTP-Cache mit neuen.
+- Er übernimmt eine Version nur, wenn jede Datei zu ihrem Fingerabdruck passt (gekürzte SHA-256-Prüfsumme, `HASHES` in `sw.js`, geschrieben von `tools/sw-build.mjs`). Kurz nach einem Deploy liefert Cloudflare einzelne Dateien noch in der alten Fassung. Dann bleibt die bisherige Version, und der Browser versucht es später neu. Regel: `truegames-core/docs/versionen.md`.
 - Die neue Version wartet, bis kein Fenster des Spiels mehr offen ist (kein `skipWaiting`). So laufen nie alte und neue Module gemischt. Danach löscht sie die alten Caches.
 - Anfragen beantwortet er zuerst aus dem Cache, sonst aus dem Netz. Jeder Seitenaufruf bekommt die Startseite `./`, auch mit `?test`.
 - Auf `localhost` registriert das Spiel den Service Worker nur mit `?sw`. Sonst zeigt der Cache beim Entwickeln alte Dateien.
