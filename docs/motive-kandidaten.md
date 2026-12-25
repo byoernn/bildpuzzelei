@@ -1,6 +1,6 @@
 # Startmotive
 
-Stand: 22.12.2026 · Status: Auswahl fertig, Abnahme durch den Inhaber offen
+Stand: 25.12.2026 · Status: Auswahl fertig, Abnahme durch den Inhaber offen
 
 ## Ausgewählt (Lizenz geprüft am 22.12.2026)
 
@@ -24,7 +24,14 @@ Einige Bilder sind leicht weichgezeichnet. Nur so passen sie unter 400 KB.
 | kornernte | Die Kornernte | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder-_The_Harvesters_-_Google_Art_Project.jpg) | 384 |
 | sternennacht | Sternennacht | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg) | 385 |
 
-Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 2 Dinge (keine Stadt), 3 Kunst.
+Am 25.12.2026 kamen auf Anweisung des Inhabers zwei Motive dazu. Die Rechteangabe stammt von der Seite der Quelle:
+
+| id | Titel (de) | Thema | Rechteangabe | Bearbeitung | Quelle |
+|---|---|---|---|---|---|
+| painted-ladies | Bunte Häuser in San Francisco | Städte und Dinge | „No known restrictions on publication.“ | Zuschnitt auf vier Häuser und Skyline. Entfernt sind viel leerer Himmel und drei Personen am unteren Rand | [Library of Congress](https://www.loc.gov/item/2013630349/) |
+| stillleben-blumen | Stillleben mit Blumen und Früchten | Kunst | „Copyright: Public domain“ | Zuschnitt auf das Gemälde. Entfernt sind Farbtafel und Tafelrand des Museumsfotos | [Rijksmuseum](https://www.rijksmuseum.nl/en/collection/SK-C-561), Datei von [Commons](https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg) |
+
+Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 3 Städte und Dinge, 4 Kunst.
 
 ### Offene Punkte zur Auswahl
 
@@ -32,11 +39,10 @@ Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 2 Dinge (keine Stadt), 3 Kunst.
 - US-Behördenfotos sind in den USA gemeinfrei. Außerhalb der USA ist der Status nicht ganz eindeutig (siehe unten).
 - Das Bild `herbstfluss` nennt eine Fotografin (Jessie Snow). Der Park stellt das Bild als gemeinfrei bereit. Ob sie Angestellte des Parks ist, ist nicht geprüft.
 - `quilt-stern` hat eine große graue Fläche zwischen den Sternen. `monarchfalter` hat links einen unscharfen Hintergrund. Beide Motive sind schwer, aber spielbar. Ersatz ist möglich.
-- Ein Stadtmotiv fehlt. Kandidat für später: Painted Ladies von Carol M. Highsmith.
 
 ### Vorschlag für die nächste Auswahl (24.12.2026)
 
-Nur ein Vorschlag, nichts davon ist aufgenommen. Das Ergebnis der Prüfung steht unter der Tabelle.
+Aus diesem Vorschlag sind Painted Ladies und das Stillleben aufgenommen. Das Ergebnis der Prüfung steht unter der Tabelle.
 Ziel sind Themen, die heute fehlen. „Städte und Dinge“ enthält nur zwei Quilts, unter den Tieren fehlen Säugetiere und Vögel.
 
 | Vorrang | Motiv (Nr. der Tabelle unten) | Lücke |
@@ -50,12 +56,12 @@ Ziel sind Themen, die heute fehlen. „Städte und Dinge“ enthält nur zwei Qu
 
 #### Prüfung an den Quellen (25.12.2026)
 
-Geprüft sind die Angaben auf den Seiten der Quellen. Die Bilder 13, R1, 3 und 7 sind dabei nicht angesehen.
+Geprüft sind die Angaben auf den Seiten der Quellen. Die Bilder 13 und R1 sind auch angesehen, die Bilder 3, 7 und 12 nicht.
 
 | Motiv | Rechteangabe der Quelle | Größe | Ergebnis |
 | --- | --- | --- | --- |
-| Painted Ladies (13) | Library of Congress: „No known restrictions on publication.“ Fotografin Carol M. Highsmith, 2012 | 6762 × 4517 px | geeignet. Vor der Aufnahme auf Personen und Kennzeichen ansehen |
-| Stillleben (R1) | Rijksmuseum: „Copyright: Public domain“. Commons: „Public domain“, Jan van Huysum, 1721 | [4520 × 6268 px](https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg) | geeignet |
+| Painted Ladies (13) | Library of Congress: „No known restrictions on publication.“ Fotografin Carol M. Highsmith, 2012 | 6762 × 4517 px | aufgenommen, zugeschnitten |
+| Stillleben (R1) | Rijksmuseum: „Copyright: Public domain“. Commons: „Public domain“, Jan van Huysum, 1721 | [4520 × 6268 px](https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg) | aufgenommen, zugeschnitten |
 | Bryce Canyon im Schnee (3) | NPGallery: „Constraints Information: Public domain“ | 1500 × 1001 px | verworfen, zu klein |
 | Van Gogh aus dem All (7) | USGS: „Sources/Usage: Public Domain“. Landsat 7, 2005 | nicht genannt | Rechte klar, Größe offen. Die Originale liegen auf `edcintl.cr.usgs.gov`. Die Netzwerkregeln der Arbeitsumgebung sperren diesen Host |
 | Wüstenblüte (12) | keine Angabe beim Bild. Nur der Dateiname nennt „NPS-Kurt-Moses“ | 2328 × 1200 px | nicht aufnehmen, Rechte nicht belegt. Ersatz suchen |

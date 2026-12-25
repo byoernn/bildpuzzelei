@@ -97,6 +97,17 @@
     "bearbeitung": "verkleinert auf 2048 px, leicht weichgezeichnet, WebP, Metadaten entfernt"
   },
   {
+    "id": "painted-ladies",
+    "titel": { "de": "Bunte Häuser in San Francisco", "en": "Painted Ladies, San Francisco" },
+    "thema": "stadt",
+    "urheber": "Carol M. Highsmith",
+    "quelle": "https://www.loc.gov/item/2013630349/",
+    "lizenz": "gemeinfrei",
+    "hinweis": "Library of Congress: No known restrictions on publication",
+    "abgerufen": "2026-12-25",
+    "bearbeitung": "zugeschnitten, verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
     "id": "jaeger-im-schnee",
     "titel": { "de": "Die Jäger im Schnee", "en": "Hunters in the Snow" },
     "thema": "kunst",
@@ -128,5 +139,16 @@
     "hinweis": "PD-Art, Maler † 1890",
     "abgerufen": "2026-12-22",
     "bearbeitung": "verkleinert auf 2048 px, weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "stillleben-blumen",
+    "titel": { "de": "Stillleben mit Blumen und Früchten", "en": "Still Life with Flowers and Fruit" },
+    "thema": "kunst",
+    "urheber": "Jan van Huysum",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg",
+    "lizenz": "gemeinfrei",
+    "hinweis": "PD-Art, Maler † 1749",
+    "abgerufen": "2026-12-25",
+    "bearbeitung": "auf das Gemälde zugeschnitten, verkleinert auf 2048 px, WebP, Metadaten entfernt"
   }
 ]

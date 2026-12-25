@@ -47,10 +47,19 @@ try {
   const p = await page.evaluate(() => { const { table: t } = window.__bp; return t.order.map((g) => t.members.get(g)[0]).find((q) => !t.inTray[q]); });
   const [x, y] = await screenOf(page, p);
   const rot0 = await page.evaluate((p) => window.__bp.table.rot[window.__bp.table.group[p]], p);
+  // Im Bild mitschreiben, was gezeichnet wird: Eine Abfrage von außen kommt auf langsamen Rechnern nach den 120 ms an
+  await page.evaluate(() => {
+    const { dr } = window.__bp.view, orig = dr.spinOffset;
+    window.__spin = [];
+    dr.spinOffset = function (g) { const o = orig.call(this, g); if (o) window.__spin.push(o); return o; };
+  });
   await page.touchscreen.tap(x, y);
-  const mid = await page.evaluate((p) => { const { view, table: t } = window.__bp; return { off: view.dr.spinOffset(t.group[p]), rot: t.rot[t.group[p]] }; }, p);
-  assert.equal(mid.rot, (rot0 + 1) % 4, 'Teil ist gedreht');
-  assert.ok(mid.off < 0 && mid.off > -90, `Animation läuft: ${mid.off}`);
+  const rot1 = await page.evaluate((p) => { const { table: t } = window.__bp; return t.rot[t.group[p]]; }, p);
+  assert.equal(rot1, (rot0 + 1) % 4, 'Teil ist gedreht');
+  await page.waitForTimeout(300);
+  const offs = await page.evaluate(() => { delete window.__bp.view.dr.spinOffset; return window.__spin; });
+  if (process.env.ZEIGEN) console.log('Drehwinkel', offs.map((o) => Math.round(o)).join(' '));
+  assert.ok(offs.some((o) => o < 0 && o > -90), `Animation läuft: ${offs}`);
   await page.waitForTimeout(200);
   const after = await page.evaluate((p) => { const { view, table: t } = window.__bp; return { off: view.dr.spinOffset(t.group[p]), n: view.dr.spin.size, played: { ...window.__bp.sound.played } }; }, p);
   assert.equal(after.off, 0); assert.equal(after.n, 0);
