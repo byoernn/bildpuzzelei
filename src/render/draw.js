@@ -1,4 +1,5 @@
 // Zeichner (spiel.md, 4.3 und 6.2): Tisch, Rahmen, Gruppen, Ablage, Trefferprüfung.
+import { LENS_R, lensPlace, lensClampX } from './lens.js';
 import { MASK_DIV } from './cutter.js';
 import { piecePath } from '../cut/index.js';
 import { TILE, tile, lightMap } from './texture.js';
@@ -41,6 +42,7 @@ export class Drawer {
     this.feier = null;        // { t0, still }: Abschluss, blendet die Fugen aus
     this.spin = new Map();    // Gruppe → { px, py, t0 }: Drehanimation 120 ms (spiel.md, 6.3)
     this.lift = null;         // { g, cx, cy } angehobene Gruppe
+    this.lens = null;         // { p, size, k, t0, still, hide, side, at, busy }: Linse beim Ziehen (spiel.md, 6.5c)
     this.sel = -1;            // mit der Tastatur gewählte Gruppe (spiel.md, 6.4)
     this.shadowAlpha = 0.32;  // Deckkraft des zweiten Schattens
   }
@@ -642,6 +644,49 @@ export class Drawer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
     this.drawGroup(ctx, g, this.lift);
+    if (this.lens) this.drawLens(ctx);
+  }
+
+  // ---------- Linse (spiel.md, 6.5c) ----------
+
+  /** Runder Ausschnitt um das gezogene Teil, vergrößert. Die Ansicht selbst ändert sich nicht. */
+  drawLens(ctx) {
+    const L = this.lens, { dpr, view } = this, T = this.table, now = performance.now();
+    L.busy = false;
+    if (L.hide) { L.t0 = now; return; }
+    const g = T.group[L.p], c = T.toTable(g, T.cx[L.p], T.cy[L.p]), [px, py] = this.toScreen(...c);
+    const to = lensPlace(px, py, L.size, L.side, { w: this.area.w, top: this.topInset || 0 });
+    L.side = to.side;
+    // Seitenwechsel gleitet: at läuft in rund 150 ms zur neuen Seite
+    const step = L.still || L.at === undefined ? 1 : 1 - Math.exp(-(now - L.last) / 50);
+    L.at = (L.at ?? to.side) + (to.side - (L.at ?? to.side)) * step;
+    if (Math.abs(L.at - to.side) < 0.01) L.at = to.side;
+    L.last = now;
+    const x = lensClampX(px + L.at * to.dx, this.area.w), y = to.y;
+    const alpha = L.still ? 1 : Math.min(1, (now - L.t0) / 120);
+    L.busy = alpha < 1 || L.at !== to.side;
+
+    // Ausschnitt mit vorübergehend vergrößerter Ansicht zeichnen, wie bei drawPan
+    const size = Math.round(2 * LENS_R * dpr), z = view.zoom * L.k;
+    this.lensCanvas ??= document.createElement('canvas');
+    if (this.lensCanvas.width !== size) this.lensCanvas.width = this.lensCanvas.height = size;
+    const o = this.lensCanvas.getContext('2d'), keep = { W: this.W, H: this.H, area: this.area, view };
+    o.setTransform(1, 0, 0, 1, 0, 0);
+    o.fillStyle = COLORS.table; o.fillRect(0, 0, size, size);
+    this.view = { ...view, zoom: z, x: c[0] - LENS_R / z, y: c[1] - LENS_R / z };
+    this.W = this.H = 2 * LENS_R; this.area = { w: 2 * LENS_R, h: 2 * LENS_R };
+    try { this.drawTable(o, g, false); this.drawGroup(o, g, this.lift); } finally { Object.assign(this, keep); }
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = alpha;
+    const ring = (r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); };
+    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    for (let i = 4; i >= 1; i--) { ctx.beginPath(); ctx.arc(x, y + 3, LENS_R + 1 + 2 * i, 0, 2 * Math.PI); ctx.fill(); }
+    ctx.save(); ring(LENS_R); ctx.clip(); ctx.drawImage(this.lensCanvas, x - LENS_R, y - LENS_R, 2 * LENS_R, 2 * LENS_R); ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#f1ede7'; ring(LENS_R - 1); ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ring(LENS_R + 0.5); ctx.stroke();
+    ctx.restore();
   }
 
   /**

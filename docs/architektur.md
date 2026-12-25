@@ -236,6 +236,7 @@ Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
 | Teil | Eine Fläche des Kantennetzes mit ihrem Stück des Bildes |
 | Ausschnitt | Rechteck im Bild, das zum Puzzle wird; Standard ist das ganze Bild |
 | Teilezahl | Zahl der Teile; die echte Zahl kann von der gewählten leicht abweichen. Auswahl: 12, 24, 49, 100, 200, 300, 500, 1000 oder eigene Zahl |
+| Linse | Runder, vergrößerter Ausschnitt des Tischs beim Ziehen kleiner Teile |
 | Teile am Platz | Teile, die im Rahmen fest liegen |
 | Muster-Modul | Modul in `src/cut/patterns/`, das ein Muster erzeugt |
 | Kantennetz | Knoten, Kanten und Teile, die der Generator erzeugt |

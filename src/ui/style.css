@@ -234,7 +234,8 @@ legend { font-weight: 700; padding: 0 4px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 .erfolg { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--bg2); }
-.leiste .tipp svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.leiste .linse[aria-pressed="true"] { background: #c4532d; color: #fff; }
+.leiste .tipp svg, .leiste .linse svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 
 /* Diagnose-Band (spiel.md, 6.8): oben, solange die Diagnose läuft. Tisch und Seiten rücken darunter. */
 .diag-band { position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: 36px; padding-top: env(safe-area-inset-top); display: flex; gap: 8px; align-items: center; justify-content: center;

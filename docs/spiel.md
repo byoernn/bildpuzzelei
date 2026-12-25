@@ -580,6 +580,18 @@ Rückmeldung des Inhabers vom 22.12.2026: Beim Ziehen von Teilen verschiebt man 
 - Der Bereich bleibt beim Speichern erhalten (im Feld `view` des Puzzles), ebenso offene Ablage und gewählte Schale.
 - Der Bereich zählt nicht als Tipp. Er gilt wie der Filter Rand/Innen als erlaubte Hilfe. Der Erfolg „Löse 100 Teile ohne Tipp“ bleibt möglich (Entscheidung vom 22.12.2026).
 
+### 6.5c Linse
+
+Wunsch des Inhabers vom 25.12.2026: kleine Teile genau ablegen, ohne dass sich die Ansicht von selbst ändert.
+
+- Beim Ziehen eines Teils, das am Bildschirm kleiner als 44 CSS-px ist, erscheint eine runde Linse mit 140 CSS-px Durchmesser. Sie zeigt das Teil und seine Umgebung vergrößert. Das Teil ist darin rund 62 CSS-px groß, die Vergrößerung ist höchstens vierfach.
+- Zoom und Ausschnitt des Tischs bleiben gleich. Beim Loslassen verschwindet die Linse. Über der Ablage ist sie ausgeblendet.
+- Die Linse steht über dem Teil. Oben am Bildschirm weicht sie im Bogen zur Seite aus. Sie verdeckt das gezogene Teil nicht (`src/render/lens.js`).
+- Bei Gruppen zeigt sie das Teil, an dem der Finger die Gruppe gegriffen hat.
+- Sie gilt für Finger, Stift und Maus. Für die Tastatur gibt es sie nicht.
+- Der Knopf mit der Lupe in der Leiste schaltet sie ein und aus. Sie ist anfangs an. Die Einstellung gilt pro Gerät (`bp.v1.settings`, Feld `linse`).
+- Mit `prefers-reduced-motion` erscheint sie ohne Einblenden und wechselt die Seite ohne Gleiten.
+
 ### 6.6 Anzeige beim Puzzeln
 
 Am oberen Rand des Tisches steht eine kleine, halb durchsichtige Zeile, zum Beispiel `12:40 · 37 / 99`.

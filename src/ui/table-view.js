@@ -1,5 +1,6 @@
 // Tisch-Bildschirm: Gesten, Leiste, Anzeige (spiel.md, 6.2 bis 6.6).
 import { Drawer, GLIDE_MS } from '../render/draw.js';
+import { lensScale } from '../render/lens.js';
 import { snapshot, glideOf, newSeams, edgesPath } from '../table/seam.js';
 import { t } from '../i18n/i18n.js';
 import { settings } from '../store/settings.js';
@@ -46,6 +47,7 @@ export class TableView {
           </span>
           <button type="button" data-act="hint" class="tipp" aria-label="${t('tisch.hint')}" title="${t('tisch.hint')} (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></button>
           <button type="button" data-act="lock" class="schloss" aria-pressed="false" aria-label="${t('tisch.lock')}" title="${t('tisch.lock')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="buegel" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+          <button type="button" data-act="lens" class="linse" aria-pressed="false" aria-label="${t('tisch.lens')}" title="${t('tisch.lens')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
           <button type="button" data-act="fokus-aus" class="bereich" hidden></button>
           <button type="button" data-act="tidy" class="aufraeumen" title="${t('tisch.tidy')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="5" rx="1"/><rect x="10" y="4" width="5" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><path d="M14 13l4 4M18 13v4h-4"/></svg><span>${t('tisch.tidy')}</span></button>
           <button type="button" data-act="fit" aria-label="${t('tisch.fit')}">⤢</button>
@@ -82,6 +84,7 @@ export class TableView {
     this.dr.trayOpen = !!ablage?.open;
     this.dr.bowl = ablage?.bowl >= 1 && ablage.bowl <= 3 ? ablage.bowl : 0;
     this.lockOn = settings.get().lock === true;
+    this.lensOn = settings.get().linse !== false;
     this.drawTime = diagDrawTimer();
     this.fokus0 = fokus;
     this.setupPreview();
@@ -229,6 +232,7 @@ export class TableView {
       else if (b.dataset.act === 'menu') this.o.onMenu();
       else if (b.dataset.act === 'hint') this.showHint();
       else if (b.dataset.act === 'lock') this.setLock(!this.lockOn);
+      else if (b.dataset.act === 'lens') this.setLens(!this.lensOn);
       else if (b.dataset.act === 'fokus-aus') this.setFokus(null);
     });
   }
@@ -321,6 +325,7 @@ export class TableView {
         this.dr.clampTrayScroll();
         this.startDrag(this.table.group[this.trayPiece], x, y, P.touch);
         this.fromTray = true;
+        this.startLens(this.trayPiece);
         this.edge = this.edgeVector(x, y);
         return; // Das Teil liegt schon unter dem Zeiger
       }
@@ -332,7 +337,7 @@ export class TableView {
       this.dirty = true;
       return;
     }
-    if (this.mode === 'press' && far) this.startDrag(this.hitG, x, y, P.touch);
+    if (this.mode === 'press' && far) { this.startDrag(this.hitG, x, y, P.touch); this.startLens(this.touched.p); }
     if ((this.mode === 'press-fixed' && far)) this.mode = 'pan';
     if (this.mode === 'drag') {
       const up = this.fingerLift(x, y);
@@ -341,6 +346,7 @@ export class TableView {
       const [tx, ty] = this.dr.toTable(x, y - up);
       this.dr.lift.cx = tx; this.dr.lift.cy = ty;
       this.edge = this.edgeVector(x, y, up);
+      if (this.dr.lens) this.dr.lens.hide = this.dr.inTray(x, y);
       this.markBowl(this.table.members.get(this.dragG).length === 1 ? this.bowlAt(x, y) : -1);
       this.dirty = true;
       return;
@@ -451,6 +457,7 @@ export class TableView {
   finishDrag(x, y) {
     const g = this.dragG;
     this.dr.lift = null;
+    this.dr.lens = null;
     this.dr.dropLayer();
     this.mode = null;
     // Auf die Ablage gezogen: zurücklegen, wenn es ein loses Einzelteil ist
@@ -892,6 +899,20 @@ export class TableView {
     this.live.textContent = t(on ? 'tisch.lock.on' : 'tisch.lock.off');
   }
 
+  /** Linse beim Ziehen kleiner Teile (spiel.md, 6.5c). */
+  setLens(on) {
+    this.lensOn = on;
+    settings.set({ linse: on });
+    this.updateBar();
+    this.live.textContent = t(on ? 'tisch.lens.on' : 'tisch.lens.off');
+  }
+
+  /** Bereitet die Linse für Teil p vor. Ohne Schalter oder bei großen Teilen gibt es keine. */
+  startLens(p) {
+    const P = this.dr.pieces[p], size = Math.max(P.bw, P.bh) * this.dr.view.zoom, k = this.lensOn ? lensScale(size) : 0;
+    this.dr.lens = k ? { p, size, k, t0: performance.now(), still: reduceMotion(), hide: false, side: 0 } : null;
+  }
+
   /** Wählt Bereich k des Rasters (null: ganzes Bild). Passt die Ansicht ein und filtert Ablage und Tisch. */
   setFokus(k, fit = true, save = true) {
     const dr = this.dr, net = this.o.net, g = gridSize(this.table.n);
@@ -925,6 +946,7 @@ export class TableView {
     const b = this.root.querySelector('[data-act=lock]');
     b.setAttribute('aria-pressed', String(this.lockOn));
     b.classList.toggle('zu', this.lockOn);
+    this.root.querySelector('[data-act=lens]').setAttribute('aria-pressed', String(this.lensOn));
     const f = this.root.querySelector('[data-act=fokus-aus]'), F = this.dr.fokus;
     f.hidden = !F;
     if (F) { f.innerHTML = `<span class="wort">${t('tisch.fokus.word')} </span>${F.k + 1}/${F.g * F.g} ✕`; f.setAttribute('aria-label', t('tisch.fokus.leave')); }
@@ -998,6 +1020,7 @@ export class TableView {
       else if ((this.mode === 'pan' || this.mode === 'tray-scroll' || this.trayV) && !this.anim) this.dr.drawPan();
       else this.dr.draw();
       this.drawTime(performance.now() - d0);
+      if (this.dr.lens?.busy) this.dirty = true;
     }
   }
 
