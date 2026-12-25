@@ -749,8 +749,8 @@ Der Erfolg „Löse ein Puzzle in jedem Muster“ kommt erst mit dem zweiten Mus
 
 ### 8.1 Auswahl
 
-- 14 Motive in 4 Themen: Landschaft, Tiere und Pflanzen, Städte und Dinge, Kunst.
-- Jedes Motiv: WebP, lange Seite 2048 px, höchstens 400 KB. 14 Motive brauchen also höchstens 5,6 MB. Der Service Worker legt alle beim ersten Start in den Cache.
+- 18 Motive in 4 Themen: Landschaft, Tiere und Pflanzen, Städte und Dinge, Kunst.
+- Jedes Motiv: WebP, lange Seite 2048 px, höchstens 400 KB. 18 Motive brauchen also höchstens 7,2 MB. Der Service Worker legt alle beim ersten Start in den Cache.
 - Gute Puzzle-Motive haben viele Farben und Strukturen. Große einfarbige Flächen (Himmel, Schnee) nur in kleinem Anteil.
 - Keine erkennbaren Personen, keine Marken und Logos, kein Text als Hauptinhalt. Inhalte USK 0.
 
@@ -788,7 +788,7 @@ Erlaubte Werte für `lizenz`: `CC0-1.0`, `PDM-1.0`, `eigen` und `gemeinfrei`. Be
 
 Ein Test prüft: Jede Bilddatei in `public/motive/` hat einen Eintrag und eine Vorschau `<id>.thumb.webp`. Jede Lizenz hat einen erlaubten Wert. Bei `gemeinfrei` ist `hinweis` gefüllt. Jede Datei ist höchstens 400 KB groß.
 
-Stand 25.12.2026: 14 Motive, Lizenzen an den Quellen oder über die Commons-API geprüft. Liste und verworfene Kandidaten: `docs/motive-kandidaten.md`.
+Stand 25.12.2026: 18 Motive, Lizenzen an den Quellen oder über die Commons-API geprüft. Liste und verworfene Kandidaten: `docs/motive-kandidaten.md`.
 
 ## 9. Repo und Katalog
 

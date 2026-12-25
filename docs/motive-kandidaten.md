@@ -24,14 +24,18 @@ Einige Bilder sind leicht weichgezeichnet. Nur so passen sie unter 400 KB.
 | kornernte | Die Kornernte | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder-_The_Harvesters_-_Google_Art_Project.jpg) | 384 |
 | sternennacht | Sternennacht | Kunst | Public domain | PD-Art (PD-old-100-expired) | [Commons](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg) | 385 |
 
-Am 25.12.2026 kamen auf Anweisung des Inhabers zwei Motive dazu. Die Rechteangabe stammt von der Seite der Quelle:
+Am 25.12.2026 kamen auf Anweisung des Inhabers sechs Motive dazu. Die Rechteangabe stammt von der Seite der Quelle:
 
 | id | Titel (de) | Thema | Rechteangabe | Bearbeitung | Quelle |
 |---|---|---|---|---|---|
 | painted-ladies | Bunte Häuser in San Francisco | Städte und Dinge | „No known restrictions on publication.“ | Zuschnitt auf vier Häuser und Skyline. Entfernt sind viel leerer Himmel und drei Personen am unteren Rand | [Library of Congress](https://www.loc.gov/item/2013630349/) |
 | stillleben-blumen | Stillleben mit Blumen und Früchten | Kunst | „Copyright: Public domain“ | Zuschnitt auf das Gemälde. Entfernt sind Farbtafel und Tafelrand des Museumsfotos | [Rijksmuseum](https://www.rijksmuseum.nl/en/collection/SK-C-561), Datei von [Commons](https://commons.wikimedia.org/wiki/File:Stilleven_met_bloemen_en_vruchten_Rijksmuseum_SK-C-561.jpeg) |
+| flamingos | Flamingos am Teich | Tiere und Pflanzen | „No known restrictions on publication.“ | Zuschnitt: weniger Himmel und Wasser | [Library of Congress](https://www.loc.gov/item/2011630382/) |
+| aras | Zwei Aras | Tiere und Pflanzen | „No known restrictions on publication.“ | leichter Zuschnitt. Hintergrund unscharf, darum eher für kleine Teilezahlen | [Library of Congress](https://www.loc.gov/item/2011633137/) |
+| bisons | Bisons im Wald | Tiere und Pflanzen | „No known restrictions on publication.“ | leicht weichgezeichnet | [Library of Congress](https://www.loc.gov/item/2017685790/) |
+| wapitis | Wapitis am roten Schulhaus | Tiere und Pflanzen | „No known restrictions on publication.“ | Zuschnitt. Markenschriftzug am Fahrzeug unkenntlich gemacht | [Library of Congress](https://www.loc.gov/item/2013632716/) |
 
-Verteilung: 4 Landschaft, 3 Tiere und Pflanzen, 3 Städte und Dinge, 4 Kunst.
+Verteilung: 4 Landschaft, 7 Tiere und Pflanzen, 3 Städte und Dinge, 4 Kunst.
 
 ### Offene Punkte zur Auswahl
 
@@ -52,7 +56,7 @@ Ziel sind Themen, die heute fehlen. „Städte und Dinge“ enthält nur zwei Qu
 | 3 | Bryce Canyon im Schnee (3) | Winter, starke Struktur |
 | 4 | Van Gogh aus dem All (7) | ungewöhnliche Ansicht, Wirbel ohne leere Fläche |
 | 5 | Wüstenblüte (12) | Pflanzen, warme Farben |
-| offen | je zwei Motive mit Vögeln und Säugetieren | noch kein Kandidat; Suche bei USFWS und NPS |
+| erledigt | je zwei Motive mit Vögeln und Säugetieren | aufgenommen: Flamingos, Aras, Bisons, Wapitis |
 
 #### Prüfung an den Quellen (25.12.2026)
 

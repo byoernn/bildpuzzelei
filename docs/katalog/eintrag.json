@@ -4,8 +4,8 @@
   "type": "pwa",
   "title": { "de": "Bildpuzzelei", "en": "Bildpuzzelei" },
   "description": {
-    "de": "Ein Puzzle aus jedem Bild: Foto aus der Galerie, Kamerabild, Screenshot oder eines von 12 freien Startmotiven. Von 12 bis 1000 Teilen, jedes Mal neu geschnitten. Mit Drehen, verborgenem Rand und gleichförmigen Teilen für Kenner. Das Bild bleibt auf dem Gerät.",
-    "en": "A jigsaw puzzle from any picture: a photo from your gallery, a camera shot, a screenshot or one of 12 free starter pictures. From 12 to 1000 pieces, cut differently every time. With rotation, hidden edges and uniform pieces for experts. The picture stays on your device."
+    "de": "Ein Puzzle aus jedem Bild: Foto aus der Galerie, Kamerabild, Screenshot oder eines von 18 freien Startmotiven. Von 12 bis 1000 Teilen, jedes Mal neu geschnitten. Mit Drehen, verborgenem Rand und gleichförmigen Teilen für Kenner. Kleine Teile vergrößert eine Linse. Das Bild bleibt auf dem Gerät.",
+    "en": "A jigsaw puzzle from any picture: a photo from your gallery, a camera shot, a screenshot or one of 18 free starter pictures. From 12 to 1000 pieces, cut differently every time. With rotation, hidden edges and uniform pieces for experts. A lens enlarges small pieces. The picture stays on your device."
   },
   "tags": { "de": ["Puzzle", "Eigene Fotos", "Entspannt"], "en": ["Jigsaw", "Own photos", "Relaxing"] },
   "categories": ["denken"],
@@ -18,7 +18,9 @@
     "assets/bildpuzzelei/2.webp",
     "assets/bildpuzzelei/3.webp",
     "assets/bildpuzzelei/4.webp",
-    "assets/bildpuzzelei/5.webp"
+    "assets/bildpuzzelei/5.webp",
+    "assets/bildpuzzelei/6.webp",
+    "assets/bildpuzzelei/7.webp"
   ],
   "ageRating": { "usk": 0 },
   "durationMin": 15,

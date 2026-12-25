@@ -7,7 +7,7 @@ import { mkdirSync, statSync, rmSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
-const port = 8095, origin = `http://localhost:${port}`;
+const port = 8110, origin = `http://localhost:${port}`;
 const out = new URL('../docs/katalog/', import.meta.url).pathname;
 const tmp = `${out}.png/`;
 mkdirSync(tmp, { recursive: true });
@@ -82,23 +82,45 @@ try {
   await s.page.waitForTimeout(1500);
   await shot(s.page, '1');
   // 2 Puzzle einstellen
-  await s.page.goto(`${origin}/?test#/neu/motiv/korallenriff`);
+  await s.page.goto(`${origin}/?test#/neu/motiv/flamingos`);
   await s.page.waitForSelector('.vorschau-gross canvas');
   await s.page.click('[data-n="100"]');
   await shot(s.page, '2');
   // 3 Tisch auf dem Handy
-  await puzzle(s.page, 'herbstfluss', 100);
+  await puzzle(s.page, 'painted-ladies', 100);
   await midGame(s.page, 0.4, 6);
   await shot(s.page, '3');
+  // 6 Ablage offen mit Farbsortierung und Schalen
+  await puzzle(s.page, 'stillleben-blumen', 200);
+  await midGame(s.page, 0.3, 0);
+  await s.page.evaluate(() => { const { table: t } = window.__bp; [3, 8, 11, 20, 26].forEach((i, k) => { t.bowl[t.tray[i]] = 1 + (k % 3); }); });
+  await s.page.tap('.griff'); await s.page.waitForTimeout(400);
+  await s.page.tap('[data-act=color]'); await s.page.waitForTimeout(300);
+  await shot(s.page, '6');
+  // 7 Linse beim Ziehen
+  await puzzle(s.page, 'wapitis', 300);
+  await midGame(s.page, 0.6, 0);
+  const cdp = await s.ctx.newCDPSession(s.page);
+  const drag = await s.page.evaluate(() => {
+    const { table: t, view: { dr } } = window.__bp, k = dr.trayItems().slice(0, 4).findIndex((q) => t.cy[q] > 0), q = dr.trayItems()[k];
+    return { q, from: dr.cellCenter(k), to: dr.toScreen(t.cx[q], t.cy[q]) };
+  });
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', ...drag.from);
+  await touch('touchMove', drag.from[0], drag.from[1] - 60); // erst hoch: seitlich blättert die Ablage
+  drag.from[1] -= 60;
+  for (let i = 1; i <= 12; i++) await touch('touchMove', drag.from[0] + ((drag.to[0] + 8 - drag.from[0]) * i) / 12, drag.from[1] + ((drag.to[1] + 52 - drag.from[1]) * i) / 12);
+  await shot(s.page, '7');
+  await touch('touchEnd');
   all.push(...s.errors); await s.ctx.close();
 
   // 4 Tablet quer, 300 Teile mit Drehen
   s = await open(tablet, '#/');
-  await puzzle(s.page, 'quilt-stern', 300, { drehen: true });
+  await puzzle(s.page, 'wapitis', 300, { drehen: true });
   await midGame(s.page, 0.5, 10, 31);
   await shot(s.page, '4');
   // 5 Geschafft
-  await puzzle(s.page, 'monarchfalter', 200);
+  await puzzle(s.page, 'flamingos', 200);
   await s.page.evaluate(() => { const { table: t, view } = window.__bp; t.solveAllBut(0); view.ms = 26 * 60000 + 41000; view.finish(); });
   await s.page.waitForSelector('.ergebnis', { timeout: 5000 });
   await s.page.waitForTimeout(800);
@@ -134,8 +156,8 @@ for q in range(85, 30, -5):
 print(dst, im.size, os.path.getsize(dst) // 1024, 'KB q', q)
 `;
 const conv = (src, dst, kb, w = 0) => process.stdout.write(execFileSync('python3', ['-I', '-c', py, src, dst, String(kb), String(w)]).toString());
-for (const n of ['1', '2', '3', '4', '5']) conv(`${tmp}${n}.png`, `${out}${n}.webp`, 400);
+for (const n of ['1', '2', '3', '4', '5', '6', '7']) conv(`${tmp}${n}.png`, `${out}${n}.webp`, 400);
 conv(`${tmp}cover.png`, `${out}cover.webp`, 300);
 conv(new URL('../public/icons/icon-512.png', import.meta.url).pathname, `${out}icon-512.webp`, 100);
 rmSync(tmp, { recursive: true });
-for (const f of ['1', '2', '3', '4', '5', 'cover', 'icon-512']) statSync(`${out}${f}.webp`);
+for (const f of ['1', '2', '3', '4', '5', '6', '7', 'cover', 'icon-512']) statSync(`${out}${f}.webp`);

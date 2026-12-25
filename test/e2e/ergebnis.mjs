@@ -52,6 +52,19 @@ try {
   await solve();
   await page.click('.ergebnis [data-act=close]');
   assert.equal(await page.$('.ergebnis'), null);
+
+  // Tablet quer: Karte rechts unten, das Bild füllt den Platz links daneben und bleibt ganz sichtbar
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await page.waitForSelector('.ergebnis');
+  await page.waitForTimeout(700);
+  const quer = await page.evaluate(() => {
+    const c = document.querySelector('.ergebnis .dialog').getBoundingClientRect(), { view } = window.__bp, f = view.o.net.frame;
+    const a = view.dr.toScreen(f.x0 ?? 0, f.y0 ?? 0), b = view.dr.toScreen(f.x1 ?? f.w, f.y1 ?? f.h);
+    return { card: { l: c.left, r: c.right, b: c.bottom }, pic: { l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), w: Math.abs(b[0] - a[0]) }, frame: f };
+  });
+  assert.ok(quer.card.r > 1240 && quer.card.b > 740, `Karte rechts unten ${JSON.stringify(quer)}`);
+  assert.ok(quer.pic.l >= 0 && quer.pic.r <= quer.card.l && quer.pic.w > 0.85 * quer.card.l, `Bild groß neben der Karte ${JSON.stringify(quer)}`);
   assert.deepEqual(errors, []);
   console.log('ergebnis: ok');
 } finally {

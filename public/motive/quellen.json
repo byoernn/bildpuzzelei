@@ -77,6 +77,50 @@
     "bearbeitung": "verkleinert auf 2048 px, WebP, Metadaten entfernt"
   },
   {
+    "id": "flamingos",
+    "titel": { "de": "Flamingos am Teich", "en": "Flamingos by the pond" },
+    "thema": "tiere",
+    "urheber": "Carol M. Highsmith",
+    "quelle": "https://www.loc.gov/item/2011630382/",
+    "lizenz": "gemeinfrei",
+    "hinweis": "Library of Congress: No known restrictions on publication",
+    "abgerufen": "2026-12-25",
+    "bearbeitung": "zugeschnitten, verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "aras",
+    "titel": { "de": "Zwei Aras", "en": "Two macaws" },
+    "thema": "tiere",
+    "urheber": "Carol M. Highsmith",
+    "quelle": "https://www.loc.gov/item/2011633137/",
+    "lizenz": "gemeinfrei",
+    "hinweis": "Library of Congress: No known restrictions on publication",
+    "abgerufen": "2026-12-25",
+    "bearbeitung": "zugeschnitten, verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "bisons",
+    "titel": { "de": "Bisons im Wald", "en": "Bison in the woods" },
+    "thema": "tiere",
+    "urheber": "Carol M. Highsmith",
+    "quelle": "https://www.loc.gov/item/2017685790/",
+    "lizenz": "gemeinfrei",
+    "hinweis": "Library of Congress: No known restrictions on publication",
+    "abgerufen": "2026-12-25",
+    "bearbeitung": "verkleinert auf 2048 px, weichgezeichnet, WebP, Metadaten entfernt"
+  },
+  {
+    "id": "wapitis",
+    "titel": { "de": "Wapitis am roten Schulhaus", "en": "Elk by the red schoolhouse" },
+    "thema": "tiere",
+    "urheber": "Carol M. Highsmith",
+    "quelle": "https://www.loc.gov/item/2013632716/",
+    "lizenz": "gemeinfrei",
+    "hinweis": "Library of Congress: No known restrictions on publication",
+    "abgerufen": "2026-12-25",
+    "bearbeitung": "zugeschnitten, Schriftzug am Fahrzeug unkenntlich, verkleinert auf 2048 px, WebP, Metadaten entfernt"
+  },
+  {
     "id": "quilt-blockhaus",
     "titel": { "de": "Quilt im Blockhaus-Muster", "en": "Log Cabin quilt" },
     "thema": "stadt",
