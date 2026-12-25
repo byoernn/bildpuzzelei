@@ -489,6 +489,7 @@ Vergleich mit verbreiteten Puzzle-Apps (22.12.2026): Beliebt sind große Bilder 
   - Ausgenommen sind Maus und Stift, Gruppen mit mehr als 12 Teilen und Gruppen, die mehr als 90 CSS-px steigen müssten. Dort verdeckt der Finger nichts oder nur einen kleinen Teil.
 - Zoom von „alles sichtbar“ bis „ein Teil füllt ein Drittel des Bildschirms“.
 - Pointer Events mit `touch-action: none`. So läuft es auch in der Android-WebView.
+- Tisch und Zuschnitt beanspruchen Berührungen für sich (`src/ui/touch.js`). Sonst verschluckt der Browser den ersten Tipp auf einen Knopf direkt nach einem schnellen Wisch. Den Doppeltipp erkennt das Spiel bei Finger und Stift selbst: zwei Tipps in 350 ms, höchstens 30 CSS-px auseinander.
 - Vorschlag: Mehrere Finger ziehen mehrere Gruppen gleichzeitig.
 
 ### 6.4 Tastatur und Barrierefreiheit

@@ -1,4 +1,5 @@
 // Ausschnitt wählen (spiel.md, 2.3): Rechteck mit vier Eckgriffen über dem Bild.
+import { ownTouch } from './touch.js';
 import { MIN_SIDE } from '../image/encode.js';
 
 export const ASPECTS = { frei: null, '1:1': 1, '4:3': 4 / 3, '3:4': 3 / 4, '16:9': 16 / 9, '9:16': 9 / 16 };
@@ -50,6 +51,7 @@ export class CropView {
     this.drag = null;
     this.net = null;
     canvas.style.touchAction = 'none';
+    ownTouch(canvas);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     canvas.addEventListener('pointerup', () => this.up());

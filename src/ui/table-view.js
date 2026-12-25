@@ -8,9 +8,11 @@ import { hint, placeOf } from '../table/hint.js';
 import { unlock, play } from './sound.js';
 import { pieceColors, sortByColor } from '../table/color.js';
 import { gridSize, regionMask, regionRect } from '../table/region.js';
+import { ownTouch } from './touch.js';
 import { diagDrawTimer } from './diag.js';
 
 const TAP_MS = 250, TAP_PX = 8, EDGE = 36;
+const DOUBLE_MS = 350, DOUBLE_PX = 30; // Doppeltipp: Abstand der beiden Tipps
 const EDGE_SPEED = 0.48; // px je ms beim Schieben am Rand
 // Teil über dem Finger (spiel.md, 6.3): Abstand der Unterkante zum Finger, größte Anhebung und Anhebung je px Weg
 const FINGER_GAP = 22, FINGER_MAX = 90, FINGER_RATE = 0.5;
@@ -212,7 +214,8 @@ export class TableView {
     add(c, 'pointerup', (e) => this.up(e));
     add(c, 'pointercancel', (e) => this.up(e, true));
     add(c, 'wheel', (e) => this.wheel(e), { passive: false });
-    add(c, 'dblclick', (e) => { if (!this.dr.hit(...this.pos(e)) && !this.dr.inTray(...this.pos(e))) this.fitAll(); });
+    ownTouch(c);
+    add(c, 'dblclick', (e) => this.doubleTap(...this.pos(e))); // Maus. Finger und Stift: siehe up()
     add(c, 'contextmenu', (e) => e.preventDefault());
     add(globalThis, 'resize', () => this.resize());
     add(document, 'keydown', (e) => {
@@ -249,6 +252,9 @@ export class TableView {
     const r = this.canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   }
+
+  /** Doppeltipp auf leeren Tisch zeigt alles. */
+  doubleTap(x, y) { if (!this.dr.hit(x, y) && !this.dr.inTray(x, y)) this.fitAll(); }
 
   down(e) {
     if (this.feierTimer && performance.now() - this.feierT0 > 600) this.endFeier(); // Tippen überspringt die Pause
@@ -366,6 +372,12 @@ export class TableView {
     if (this.mode === 'pinch') { if (this.pointers.size === 0) this.mode = null; return; }
     if (e.pointerId !== this.pid) return;
     const tap = !cancel && performance.now() - P.t0 < TAP_MS && Math.hypot(P.x - P.x0, P.y - P.y0) <= TAP_PX;
+    if (e.pointerType !== 'mouse') {
+      const now = performance.now(), L = this.lastTap;
+      const double = tap && L && now - L.at < DOUBLE_MS && Math.hypot(P.x - L.x, P.y - L.y) < DOUBLE_PX;
+      this.lastTap = tap && !double ? { x: P.x, y: P.y, at: now } : null;
+      if (double) this.doubleTap(P.x, P.y);
+    }
 
     if (this.mode === 'drag') this.finishDrag(P.x, P.y);
     else if (this.mode === 'tray-scroll') { if (!cancel) this.flingTray(); this.trayTrack = null; }
