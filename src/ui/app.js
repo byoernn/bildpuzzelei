@@ -18,8 +18,11 @@ import { drawHero, dayNumber } from './hero.js';
 import { screenMessen, startMeasured } from './messen.js';
 import { VERSION } from '../version.js';
 import { updateBox } from './update.js';
+import { createNavigation } from '../vendor/truegames-core/client/navigation.js';
 
 const app = document.getElementById('app');
+// Verlauf wie in einer App (spiel.md, 6.1): Startseite, Bildschirm, Fenster über dem Tisch. „Zurück“ nimmt das oberste weg.
+const nav = createNavigation();
 const EXTRAS = ['drehen', 'randVerborgen', 'gleichfoermig'];
 let current = null; // aktiver Bildschirm mit optionalem leave()
 
@@ -154,7 +157,7 @@ async function importAndOpen(file) {
   document.body.append(busy);
   try {
     const id = await importImage(file);
-    go(`#/neu/eigen/${id}`);
+    nav.go(`#/neu/eigen/${id}`);
   } catch (e) {
     console.warn(e);
     diagImageError(e instanceof ImageError ? e.code : 'other');
@@ -211,7 +214,7 @@ async function screenNeu(bild) {
   const live = alive();
   h(`${header(t('neu.title'), '#/bild')}<main class="neu"><div class="lade">…</div></main>`);
   let blob;
-  try { blob = await blobFor(bild); } catch { if (live()) go('#/bild'); return; }
+  try { blob = await blobFor(bild); } catch { if (live()) nav.go('#/bild'); return; }
   const img = await createImageBitmap(blob);
   if (!live()) return;
   const W = img.width, H = img.height;
@@ -293,7 +296,7 @@ async function screenNeu(bild) {
       settings.set({ n: st.n, extras: st.extras });
       const full = crop.x === 0 && crop.y === 0 && crop.w === W && crop.h === H;
       const id = await createPuzzle(bild, full ? null : crop, crop.w, crop.h, Math.min(st.n, maxN), st.extras, st.seed);
-      go(`#/puzzle/${id}`);
+      nav.go(`#/puzzle/${id}`);
     }
   });
   input.addEventListener('change', () => { st.n = Math.max(4, Math.min(maxN, Math.round(+input.value) || 4)); render(); });
@@ -375,6 +378,7 @@ async function screenPuzzle(id) {
     },
     onDone: () => showDone(rec, view, neu),
   });
+  nav.watch(view.root.querySelector('.gross'), { onBack: () => view.showBig(false) });
   if (!persistent) toast(t('error.storage'));
   if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save, sound: soundStats };
   if (table.isDone()) { view.showWhole(); showDone(rec, view); }
@@ -403,7 +407,8 @@ function openMenu(view, save) {
       <a class="knopf" href="#/">${t('nav.home')}</a>
       <button type="button" class="knopf haupt">${t('start.continue')}</button>
     </div>`;
-  const close = () => { d.remove(); view.paused = false; view.lastTick = performance.now(); };
+  const close = () => { off(); d.remove(); view.paused = false; view.lastTick = performance.now(); };
+  const off = nav.open(close);
   d.querySelector('[data-set=ghost]').addEventListener('change', (e) => { view.dr.ghost = e.target.checked; settings.set({ ghost: view.dr.ghost }); view.dirty = true; });
   d.querySelector('[data-set=ton]').addEventListener('change', (e) => setSound(e.target.checked));
   d.addEventListener('click', (e) => {
@@ -451,16 +456,17 @@ function showDone(rec, view, neu = []) {
       <a class="knopf" href="#/bild">${t('done.new')}</a></div>
     </div>`;
   // Schließen zeigt das fertige Bild; Escape wirkt wie ✕. Der Fokus geht danach zurück auf den Tisch.
-  const close = () => { d.remove(); document.removeEventListener('keydown', onKey); view.showBeside(null); view.canvas.focus({ preventScroll: true }); };
+  const close = () => { off(); d.remove(); document.removeEventListener('keydown', onKey); view.showBeside(null); view.canvas.focus({ preventScroll: true }); };
   const onKey = (e) => { if (e.key === 'Escape' && d.isConnected) close(); };
   document.addEventListener('keydown', onKey);
+  const off = nav.open(close);
   d.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (b?.dataset.act === 'close') close();
     if (b?.dataset.act === 'again' && !b.disabled) {
       b.disabled = true; // Doppeltipp legt sonst zwei Puzzle an
       const id = await createPuzzle(rec.bild, rec.ausschnitt, rec.w, rec.h, rec.n, rec.extras, newSeed());
-      go(`#/puzzle/${id}`);
+      nav.go(`#/puzzle/${id}`);
     }
   });
   view.root.append(d);
@@ -526,7 +532,7 @@ async function screenInfo() {
     await db.clear();
     settings.clear();
     clearProgress();
-    go('#/');
+    nav.go('#/');
   });
 }
 
@@ -594,40 +600,6 @@ const devHost = ['localhost', '127.0.0.1'].includes(location.hostname);
 if ('serviceWorker' in navigator && (!devHost || new URLSearchParams(location.search).has('sw'))) {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service Worker nicht registriert', e));
 }
-// ---------- Verlauf wie in einer App (spiel.md, 6.1) ----------
-// Der Verlauf hat höchstens zwei Einträge: Startseite und aktueller Bildschirm.
-// „Zurück“ führt von jedem Bildschirm zur Startseite, von dort aus dem Spiel.
-const isRoot = (hash) => /^#?\/?$/.test(hash);
-
-function go(hash) {
-  if (hash === location.hash) return;
-  if (isRoot(hash)) {
-    if (history.state?.bp === 'sub') history.back(); // hashchange zeichnet die Startseite
-    else location.replace(hash);
-  } else if (isRoot(location.hash)) {
-    history.pushState({ bp: 'sub' }, '', hash);
-    route();
-  } else {
-    history.replaceState({ bp: 'sub' }, '', hash);
-    route();
-  }
-}
-
-// Alle internen Links laufen über go()
-document.addEventListener('click', (e) => {
-  const a = e.target.closest?.('a[href^="#"]');
-  if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  go(a.getAttribute('href'));
-});
-
-// Direkter Aufruf eines Bildschirms (Lesezeichen, Neuladen): Startseite darunter legen
-if (!isRoot(location.hash) && history.state?.bp !== 'sub') {
-  const target = location.hash;
-  history.replaceState({ bp: 'root' }, '', '#/');
-  history.pushState({ bp: 'sub' }, '', target);
-}
-
 addEventListener('hashchange', route);
 // Messseite (messen.js): nach dem Neuladen die Zeit bis zur fertigen Startseite eintragen, dann zurück zur Messseite
-route().then(() => { if (startMeasured()) location.replace(`${location.pathname}#/messen`); });
+route().then(() => { if (startMeasured()) nav.go('#/messen'); });

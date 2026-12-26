@@ -427,7 +427,7 @@ Das Puzzle ist fertig, wenn alle Teile eine Gruppe bilden. Steht diese Gruppe ni
 
 ### 6.1 Bildschirme
 
-Der Verlauf verhält sich wie in einer App. Er hat höchstens zwei Einträge: die Startseite und den aktuellen Bildschirm. Ein Wechsel zwischen Bildschirmen ersetzt den Eintrag. „Zurück“ führt von jedem Bildschirm zur Startseite, von der Startseite aus dem Spiel. Bei einem direkten Aufruf (Lesezeichen, Neuladen) legt das Spiel die Startseite darunter.
+Der Verlauf verhält sich wie in einer App (`createNavigation()` aus `truegames-core`, Kern, Kapitel 8.12). Er enthält die Startseite, den aktuellen Bildschirm und offene Fenster über dem Tisch (Menü, Ergebnis, großes Bild). „Zurück“ nimmt das oberste weg: zuerst das Fenster, dann den Bildschirm, von der Startseite aus dem Spiel. Ein Wechsel zwischen Bildschirmen ersetzt den Eintrag. Bei einem direkten Aufruf liegt die Startseite darunter.
 
 Das Spiel ist eine Seite mit Hash-Routen.
 

@@ -62,7 +62,7 @@ Nicht Teil des Systems: Konto, Server-Speicher, Bild-Upload, Rangliste.
 | Bild | `src/image/` | Laden, EXIF, Verkleinern, Neu-Kodieren, Vorschaubild | Worker |
 | Speicher | `src/store/` | IndexedDB, `localStorage`, `truegames.progress` | Seite |
 | Oberfläche | `src/ui/` | Bildschirme, Gesten, Leiste, Ablage, Band der Diagnose (`diag.js`), Messseite `#/messen` (`messen.js`) | Seite |
-| Kern (Kopie) | `src/vendor/truegames-core/`, `worker/vendor/truegames-core/` | `createDiag()` und Schwärzung (Seite), `handleDiag()` (Worker) aus truegames-core 0.8.1; nur durch `tools/vendor-core.mjs` geändert | Seite, Cloudflare |
+| Kern (Kopie) | `src/vendor/truegames-core/`, `worker/vendor/truegames-core/` | `createDiag()` und Schwärzung (Seite), `handleDiag()` (Worker) aus truegames-core 0.13.0; nur durch `tools/vendor-core.mjs` geändert | Seite, Cloudflare |
 | Worker | `worker/index.js` | Route `POST /api/v1/diag` mit `handleDiag()` aus dem Kern, weiter an `truegames-diag`; alles andere liefert Cloudflare als statische Datei | Cloudflare |
 | Texte | `src/i18n/` | `de.js`, `en.js` | Seite |
 | Labor | `lab/` | Schnitte ansehen, Startwert eingeben, Leistung messen | Seite, nur Entwicklung |

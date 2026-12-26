@@ -9,7 +9,7 @@ if (!repo || !ref) { console.error('Aufruf: node tools/vendor-core.mjs <core-che
 // Client (Seite) nach src/vendor, Server-Teil (Worker) nach worker/vendor. Der Server-Teil liegt nicht in src/,
 // damit er nicht in _site und im Cache des Service Workers landet.
 const SETS = [
-  { out: new URL('../src/vendor/truegames-core/', import.meta.url), files: ['client/diag.js', 'client/files.js', 'shared/diag.js', 'shared/engine.js', 'shared/rng.js', 'shared/names.js'] },
+  { out: new URL('../src/vendor/truegames-core/', import.meta.url), files: ['client/diag.js', 'client/files.js', 'client/navigation.js', 'shared/diag.js', 'shared/engine.js', 'shared/rng.js', 'shared/names.js'] },
   { out: new URL('../worker/vendor/truegames-core/', import.meta.url), files: ['server/worker.js', 'shared/protocol.js', 'shared/crypto.js', 'shared/engine.js', 'shared/rng.js', 'shared/names.js'] },
 ];
 const commit = execFileSync('git', ['-C', repo, 'rev-parse', `${ref}^{commit}`], { encoding: 'utf8' }).trim();

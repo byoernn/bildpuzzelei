@@ -40,8 +40,9 @@ try {
   await page.reload();
   await page.waitForSelector('.ergebnis');
   const before = await page.evaluate(async () => (await new Promise((r) => { const q = indexedDB.open('bildpuzzelei'); q.onsuccess = () => { const tx = q.result.transaction('puzzle'); const c = tx.objectStore('puzzle').count(); c.onsuccess = () => r(c.result); }; })));
+  const old = (await page.evaluate(() => location.hash)).split('/')[2]; // vor dem Tippen lesen, der Wechsel kann sofort kommen
   await page.dblclick('.ergebnis [data-act=again]');
-  await page.waitForFunction((old) => !location.hash.includes(old), (await page.evaluate(() => location.hash)).split('/')[2]);
+  await page.waitForFunction((id) => !location.hash.includes(id), old);
   await page.waitForFunction(() => window.__bp && !document.querySelector('.ergebnis'), null, { timeout: 30000 });
   const after = await page.evaluate(async () => (await new Promise((r) => { const q = indexedDB.open('bildpuzzelei'); q.onsuccess = () => { const tx = q.result.transaction('puzzle'); const c = tx.objectStore('puzzle').count(); c.onsuccess = () => r(c.result); }; })));
   assert.equal(after, before + 1, 'genau ein neues Puzzle');
