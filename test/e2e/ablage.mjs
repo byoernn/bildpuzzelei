@@ -53,6 +53,17 @@ try {
     // Antippen schließt und öffnet
     await p.locator('.griff').tap(); await p.waitForTimeout(150); assert.equal((await st()).open, false, `${size}: Griff tippen`);
     await p.locator('.griff').tap(); await p.waitForTimeout(150); assert.equal((await st()).open, true, `${size}: Griff tippen`);
+    // Ein Tipp auf einen Knopf kommt auch direkt nach schnellem Ziehen am Griff an (src/ui/touch.js)
+    await p.evaluate(() => { window.__hint = 0; document.querySelector('[data-act=hint]').addEventListener('click', () => { window.__hint++; }); });
+    const h = await p.locator('[data-act=hint]').boundingBox(), hp = [h.x + h.width / 2, h.y + h.height / 2];
+    for (let i = 0; i < 4; i++) {
+      const q = await p.locator('.griff').boundingBox(), from = [q.x + q.width / 2, q.y + q.height / 2], d = i % 2 ? -14 : 14;
+      await touch('touchStart', from);
+      for (let j = 1; j <= 5; j++) await touch('touchMove', portrait ? [from[0], from[1] + d * j] : [from[0] + d * j, from[1]]);
+      await touch('touchEnd'); await p.touchscreen.tap(...hp); await p.waitForTimeout(600);
+      assert.equal((await st()).open, i % 2 === 1, `${size}: Griff folgt dem Ziehen ${i + 1}`);
+    }
+    assert.equal(await p.evaluate(() => window.__hint), 4, `${size}: Tipp-Knopf direkt nach dem Ziehen am Griff`);
     // Alle Knöpfe liegen in der Ablage und überdecken sich nicht
     const boxes = await p.$$eval('.ablage-leiste button', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom, r.height]; }));
     boxes.forEach((r, i) => { assert.ok(r[0] >= s.R.x && r[1] <= width && r[4] >= 44, `${size}: Knopf ${i} ${r}`); if (i) assert.ok(r[0] >= boxes[i - 1][1], `${size}: Knöpfe ${i} überlappt`); });

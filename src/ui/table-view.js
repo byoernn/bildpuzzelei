@@ -606,6 +606,7 @@ export class TableView {
     const box = this.root.querySelector('.ablage'), grip = box.querySelector('.griff');
     // Griff: tippen schaltet um, ziehen öffnet und schließt in Zugrichtung
     let start = null, pulled = false, byPointer = -1e9;
+    ownTouch(grip);
     grip.addEventListener('pointerdown', (e) => { start = [e.clientX, e.clientY]; pulled = false; grip.setPointerCapture?.(e.pointerId); });
     grip.addEventListener('pointermove', (e) => {
       if (!start || pulled) return;
