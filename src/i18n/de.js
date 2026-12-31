@@ -55,6 +55,7 @@ export default {
   'tisch.fit': 'Alles zeigen',
   'tisch.preview': 'Vorschau',
   'tisch.menu': 'Menü',
+  'tisch.other': 'Ein anderes Fenster hat weitergepuzzelt. Das ist sein Stand.',
   'tisch.ghost': 'Bild im Rahmen',
   'tisch.hud': 'Zeit und Teile am Platz',
   'tisch.hud.label': 'Zeit {time}, {k} von {n} Teilen am Platz. Antippen blendet die Anzeige aus.',

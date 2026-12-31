@@ -160,7 +160,10 @@ Das Spiel ist eine PWA. Nach dem ersten Start läuft alles ohne Netz: Startmotiv
 - Auf `localhost` registriert das Spiel den Service Worker nur mit `?sw`. Sonst zeigt der Cache beim Entwickeln alte Dateien.
 - `manifest.webmanifest` mit Icons in `public/icons/` macht das Spiel installierbar (`display: standalone`, `orientation: any`).
 
-### 8.5 Fehler
+### 8.5 Fehler und zwei Fenster
+
+- Zwei Fenster mit demselben Puzzle: Vor jedem Schreiben setzt ein Fenster eine neue Marke in `localStorage` (`bp.v1.marke.<id>`, `src/store/db.js`). Steht dort eine fremde Marke, schreibt das Fenster nicht mehr. Es lädt den neueren Stand und sagt es. Prüfung: `test/e2e/fenster.mjs`.
+- Schnelles Schließen: Jede Schreib-Transaktion ruft sofort `commit()` auf. Sonst bricht der Browser sie ab, wenn die Seite gleich danach schließt.
 
 - Bild nicht lesbar: Hinweis mit Grund („Format nicht unterstützt“, „Bild zu klein“).
 - Speicher voll (`QuotaExceededError`): Hinweis, „Meine Bilder“ öffnen.

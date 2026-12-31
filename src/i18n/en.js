@@ -55,6 +55,7 @@ export default {
   'tisch.fit': 'Show all',
   'tisch.preview': 'Preview',
   'tisch.menu': 'Menu',
+  'tisch.other': 'Another window has played on. This is its state.',
   'tisch.ghost': 'Picture in frame',
   'tisch.hud': 'Time and pieces in place',
   'tisch.hud.label': 'Time {time}, {k} of {n} pieces in place. Tap to hide the display.',

@@ -25,6 +25,7 @@ function run(store, mode, fn) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(store, mode);
       const r = fn(tx.objectStore(store));
+      if (mode === 'readwrite') tx.commit?.(); // Sonst bricht der Browser das Schreiben ab, wenn die Seite gleich danach schließt
       tx.oncomplete = () => resolve(r?.result);
       tx.onerror = () => reject(tx.error);
       // Abbruch ohne Fehler der Anfrage, etwa wenn beim Abschluss der Speicher voll ist: meldet nur `abort`
@@ -36,13 +37,23 @@ function run(store, mode, fn) {
 export const db = {
   get: (store, id) => run(store, 'readonly', (s, m) => (s ? s.get(id) : { result: m.get(id) })).then((r) => r?.result ?? r),
   put: (store, value) => run(store, 'readwrite', (s, m) => (s ? s.put(value) : (m.set(value.id, value), null))),
-  delete: (store, id) => run(store, 'readwrite', (s, m) => (s ? s.delete(id) : (m.delete(id), null))),
+  delete: (store, id) => (marks.clear(id), run(store, 'readwrite', (s, m) => (s ? s.delete(id) : (m.delete(id), null)))),
   all: (store) => run(store, 'readonly', (s, m) => (s ? s.getAll() : { result: [...m.values()] })).then((r) => r?.result ?? r ?? []),
   async clear() {
     const d = await open();
-    memory.bilder.clear(); memory.puzzle.clear();
+    memory.bilder.clear(); memory.puzzle.clear(); marks.clear();
     if (d) { d.close(); dbp = null; await new Promise((r) => { const q = indexedDB.deleteDatabase(NAME); q.onsuccess = q.onerror = q.onblocked = () => r(); }); }
   },
+};
+
+// Zwei Fenster mit demselben Puzzle (Muster aus Seelenriss): Vor jedem Schreiben setzt ein Fenster eine neue Marke in localStorage.
+// Steht dort eine fremde, hat ein anderes Fenster gespeichert. Die Marke steht nicht in IndexedDB: Beim Schließen käme die Antwort zu spät.
+const MARK = 'bp.v1.marke.';
+export const marks = {
+  read(id) { try { return localStorage.getItem(MARK + id); } catch { return null; } },
+  set(id) { const m = newId(); try { localStorage.setItem(MARK + id, m); return m; } catch { return this.read(id); } },
+  /** Ohne id: alle */
+  clear(id) { try { for (const k of Object.keys(localStorage)) if (id ? k === MARK + id : k.startsWith(MARK)) localStorage.removeItem(k); } catch { /* egal */ } },
 };
 
 export function newId() {

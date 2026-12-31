@@ -67,11 +67,12 @@ try {
     // Abbruch nach erfolgreicher Anfrage (etwa Speicher voll beim Abschluss) meldet nur `abort`: put muss scheitern, statt ewig zu warten
     const aborted = await p.evaluate(async () => {
       const { db } = await import('/src/store/db.js');
-      const put = IDBObjectStore.prototype.put;
+      const put = IDBObjectStore.prototype.put, commit = IDBTransaction.prototype.commit;
+      IDBTransaction.prototype.commit = () => {}; // nach commit() lässt sich nicht mehr abbrechen, das kann nur noch der Browser
       IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); r.addEventListener('success', () => this.transaction.abort()); return r; };
       try {
         return await Promise.race([db.put('puzzle', { id: 'abbruch' }).then(() => 'ok', () => 'fehler'), new Promise((r) => setTimeout(() => r('hängt'), 1000))]);
-      } finally { IDBObjectStore.prototype.put = put; }
+      } finally { IDBObjectStore.prototype.put = put; IDBTransaction.prototype.commit = commit; }
     });
     check(aborted === 'fehler', `${size}: abgebrochene Transaktion: ${aborted}`);
     await ctx.close();

@@ -5,7 +5,7 @@ import { newSeed } from '../cut/rng.js';
 import { Table } from '../table/table.js';
 import { buildPuzzle, releasePieces } from '../render/pieces.js';
 import { TableView, formatTime } from './table-view.js';
-import { db, newId, persistent } from '../store/db.js';
+import { db, marks, newId, persistent } from '../store/db.js';
 import { settings } from '../store/settings.js';
 import { motive, motivBlob, thumbUrl } from '../image/motive.js';
 import { importImage, ownImages, blobFor, thumbFor, deleteImage, ImageError } from '../image/bilder.js';
@@ -327,6 +327,7 @@ async function createPuzzle(bild, ausschnitt, w, h, n, extras, seed) {
 
 async function screenPuzzle(id) {
   const live = alive();
+  let mark = marks.read(id); // vor dem Stand lesen: Schreibt ein anderes Fenster dazwischen, fällt es danach auf
   const rec = await db.get('puzzle', id).catch(() => null);
   if (!live()) return;
   if (!rec) { h(`${header(t('app.title'))}<main class="fehler"><p>${t('error.load')}</p></main>`); return; }
@@ -349,10 +350,18 @@ async function screenPuzzle(id) {
   try { table = new Table(net, { drehen: rec.extras.drehen, seed: rec.seed }, rec.stand || undefined); }
   catch { table = new Table(net, { drehen: rec.extras.drehen, seed: rec.seed }); }
 
-  let saveTimer = 0, view = null, neu = [];
+  let saveTimer = 0, view = null, neu = [], gone = false;
+  /** Hat ein anderes Fenster dieses Puzzle gespeichert? Dann gilt dessen Stand, und dieser Tisch lädt ihn. Gelöscht heißt: hier weiterspielen. */
+  const other = () => {
+    const m = marks.read(id);
+    if (!persistent || m === null || m === mark) return false;
+    if (!gone && !document.hidden) setTimeout(() => { if (!gone) { toast(t('tisch.other')); route(); } }, 0);
+    return true;
+  };
   const save = async () => {
     clearTimeout(saveTimer);
-    if (!view) return;
+    if (!view || other()) return;
+    mark = marks.set(id);
     Object.assign(rec, {
       stand: table.serialize(), view: view.viewState(), ms: Math.round(view.ms), datum: Date.now(),
       fertig: table.isDone(), placed: table.placed(), total: table.n,
@@ -368,6 +377,7 @@ async function screenPuzzle(id) {
     onMenu: () => openMenu(view, save),
     onHint: () => { rec.tipps = (rec.tipps || 0) + 1; saveSoon(); },
     onSolved: () => {
+      if (other()) return;
       // Nur das erste Lösen zählt. Beim Neuladen eines fertigen Puzzles zählt nichts.
       if (!rec.gezaehlt) {
         rec.gezaehlt = true;
@@ -382,8 +392,13 @@ async function screenPuzzle(id) {
   if (!persistent) toast(t('error.storage'));
   if (new URLSearchParams(location.search).has('test')) globalThis.__bp = { table, view, net, rec, save, sound: soundStats };
   if (table.isDone()) { view.showWhole(); showDone(rec, view); }
+  document.addEventListener('visibilitychange', other);
+  addEventListener('focus', other);
   current = {
     leave() {
+      gone = true;
+      document.removeEventListener('visibilitychange', other);
+      removeEventListener('focus', other);
       save();
       view.destroy();
       releasePieces(pieces);
